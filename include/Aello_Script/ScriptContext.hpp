@@ -1,0 +1,95 @@
+/**
+ * @file ScriptContext.hpp
+ * @author Shodan
+ * @brief The binding surface handed to an IScriptBehavior on every hook call
+ * @version 0.1
+ * @date 2026-09-04
+ *
+ * @copyright Copyright (c) 2026
+ *
+ */
+#pragma once
+
+#include <Aello/Core/Logger.hpp>
+#include <Aello/ECS/Entity.hpp>
+
+#include <string_view>
+
+namespace Aello {
+class Registry;
+class Input;
+struct Transform;
+} // namespace Aello
+
+namespace Aello::Physics {
+struct RigidBody;
+} // namespace Aello::Physics
+
+namespace Aello::Script {
+
+/// @brief What a behavior can reach from inside onCreate/onUpdate/onCollision/
+///        onDestroy
+/// @details Constructed fresh on the stack by ScriptSystem for each hook call -
+///          it only holds references, so this is cheap. The transform()/
+///          rigidBody() accessors act on the behavior's own entity.
+class ScriptContext {
+private:
+    Registry& mRegistry;
+    Input& mInput;
+    Entity mEntity;
+    float mDeltaTime;
+    float mTime;
+
+public:
+    /// @param registry The scene registry
+    /// @param input The process-wide polled input
+    /// @param entity The entity this behavior is attached to
+    /// @param deltaTime Seconds since the last update
+    /// @param time Total seconds the script system has been running this session
+    ScriptContext(Registry& registry, Input& input, Entity entity, float deltaTime, float time);
+
+    /// @brief The entity this behavior is attached to
+    /// @return The entity
+    Entity entity() const;
+
+    /// @brief The scene registry, for cross-entity access
+    /// @return The registry
+    Registry& registry() const;
+
+    /// @brief The polled keyboard/mouse state
+    /// @return The Input singleton
+    Input& input() const;
+
+    /// @brief Seconds since the last update
+    /// @return The delta time
+    float deltaTime() const;
+
+    /// @brief Total seconds this script system has run this play session
+    /// @return The elapsed time
+    float time() const;
+
+    /// @brief Write a line to the engine log under the "Script" category
+    /// @param message The text
+    /// @param level The severity
+    void log(std::string_view message, LogLevel level = LogLevel::Info) const;
+
+    /// @brief The entity's Transform, or nullptr if it has none
+    /// @return A pointer to the Transform, or nullptr
+    Transform* tryTransform() const;
+
+    /// @brief The entity's Transform
+    /// @return A reference to the Transform
+    /// @throws Exceptions::AelloException if the entity has no Transform
+    Transform& transform() const;
+
+    /// @brief The entity's RigidBody, or nullptr if it has none
+    /// @return A pointer to the RigidBody, or nullptr
+    Physics::RigidBody* tryRigidBody() const;
+
+    /// @brief The entity's RigidBody
+    /// @return A reference to the RigidBody
+    /// @throws Exceptions::AelloException if the entity has no RigidBody
+    Physics::RigidBody& rigidBody() const;
+};
+
+} // namespace Aello::Script

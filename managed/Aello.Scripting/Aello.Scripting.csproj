@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Produces the runtimeconfig.json the native hostfxr host initialises against,
+         and lets a game assembly reference this one without an app host. -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <AssemblyName>Aello.Scripting</AssemblyName>
+    <RootNamespace>Aello</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+</Project>

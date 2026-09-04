@@ -1,0 +1,113 @@
+/**
+ * @file guide_scripting_csharp.dox
+ * @brief C# Scripting API guide for Aello_Script
+ * @author Shodan
+ * @date 05.09.2026
+ */
+
+/**
+ * @page aello_script_guide_csharp_page C# Scripting API
+ *
+ * @tableofcontents
+ *
+ * @section aello_script_guide_csharp_page_overview Overview
+ * A gameplay script is a C# class deriving from `Aello.Script`, compiled as part
+ * of a project's `scripts/*.csproj` and attached to an entity by name through its
+ * `ScriptComponent`. The C++ `ScriptSystem` drives every attached script's
+ * lifecycle each frame while Play is running; `Aello.Internal.Bridge` is the
+ * native/managed dispatch surface underneath, not something a script author
+ * calls directly.
+ *
+ * @section aello_script_guide_csharp_page_writing Writing a script
+ * Derive from `Aello.Script` and override the lifecycle hooks it needs:
+ * @code{.cs}
+ * using Aello;
+ *
+ * public class SpinScript : Script
+ * {
+ *     protected override void OnCreate()
+ *     {
+ *         Log.Info("SpinScript created");
+ *     }
+ *
+ *     protected override void OnUpdate(float deltaTime)
+ *     {
+ *         var t = Entity.Transform;
+ *         t.Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(
+ *             System.Numerics.Vector3.UnitY, MathF.PI * 0.5f * deltaTime) * t.Rotation;
+ *     }
+ * }
+ * @endcode
+ * All four hooks default to a no-op, so a script only implements the ones it
+ * needs:
+ * - `OnCreate()`: once, before this instance's first `OnUpdate`.
+ * - `OnUpdate(float deltaTime)`: every playing frame, before physics steps.
+ * - `OnCollision(Entity other)`: once per contact this entity is in, after the
+ *   physics step resolves it.
+ * - `OnDestroy()`: when the component or entity is removed, or Play stops.
+ *
+ * `Entity` and `Time` (seconds since the script system started this Play
+ * session) are set before `OnCreate` runs and stay valid for the instance's
+ * whole lifetime.
+ *
+ * @section aello_script_guide_csharp_page_entity Entity and components
+ * `Entity.Transform` returns a `TransformRef`: a live view over the entity's
+ * position, rotation, and scale, readable and writable directly. `Entity.TryGetRigidBody`
+ * returns a `RigidBodyRef` (today just its linear `Velocity`) if the entity has
+ * a `RigidBody`.
+ * @note Both `TransformRef` and `RigidBodyRef` are `ref struct`s wrapping a
+ *       pointer into native memory that a Registry mutation can invalidate.
+ *       Fetch a fresh one every time you need it; never store one in a field
+ *       or across an `await`.
+ * @code{.cs}
+ * protected override void OnUpdate(float deltaTime)
+ * {
+ *     if (Input.KeyHeld(Key.W)) Entity.Transform.Position += new System.Numerics.Vector3(0, 0, deltaTime);
+ *     if (Entity.TryGetRigidBody(out RigidBodyRef body)) body.Velocity *= 0.98f;
+ * }
+ * @endcode
+ *
+ * @section aello_script_guide_csharp_page_input Input
+ * `Aello.Input` is polled keyboard/mouse state: `KeyHeld`/`KeyPressed`/`KeyReleased(int key)`
+ * and `MousePosition`. Key codes are raw GLFW values; `Aello.Key` names the common
+ * ones (`Key.W`, `Key.Space`, `Key.Left`, and so on).
+ *
+ * @section aello_script_guide_csharp_page_log Logging
+ * `Aello.Log` writes to the engine log under the "Script" category, at five
+ * levels: `Trace`, `Debug`, `Info`, `Warn`, `Error`.
+ *
+ * @section aello_script_guide_csharp_page_naming Naming a script
+ * A script is picked in the editor (and resolved by `ScriptComponent::script`
+ * at runtime) by name. The default name is the class's own short type name
+ * (`SpinScript` above). Give it a stable name independent of its type/namespace
+ * with `[ScriptName("...")]`:
+ * @code{.cs}
+ * [ScriptName("Spin")]
+ * public class LegacySpinBehavior : Script { }
+ * @endcode
+ *
+ * @section aello_script_guide_csharp_page_project Project layout
+ * Scripts live in a project's `scripts/` directory, built as a `.csproj`
+ * referencing the engine's `Aello.Scripting.dll` SDK assembly. The editor's
+ * Resources > Scripts tab "+ New Script" button (`Aello::Script::ScriptScaffold`)
+ * scaffolds this for you the first time: a `Scripts.csproj` (with a relative
+ * `HintPath` to a copy of the SDK dll under `scripts/lib/`) plus the new `.cs`
+ * file, opened in the Code Editor. Building (the Code Editor's Build button, or
+ * opening the project) runs `dotnet build` and hands the resulting assembly to
+ * the CoreCLR host.
+ *
+ * @section aello_script_guide_csharp_page_attaching Attaching a script to an entity
+ * Give the entity a `Script` component and pick the class from the Inspector's
+ * combo, which lists every native builtin plus every `Script` subclass found in
+ * the project's built assembly. Press Play; `ScriptSystem` calls `OnCreate` once
+ * and `OnUpdate` every frame until Stop, which tears every live script instance
+ * down through `OnDestroy`.
+ *
+ * @section aello_script_guide_csharp_page_see_also See Also
+ * - `Aello::Script::ScriptComponent`, `Aello::Script::ScriptSystem`: the C++
+ *   side that drives a script's lifecycle
+ * - `Aello::Script::IScriptBackend`, `Aello::Script::ManagedScriptBackend`: how
+ *   a script name resolves to a running instance
+ * - `Aello::Script::IScriptAsset`: the `ResourceManager` asset that builds a
+ *   `.csproj` and tracks its assembly
+ */

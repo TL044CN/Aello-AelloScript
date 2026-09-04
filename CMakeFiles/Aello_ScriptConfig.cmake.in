@@ -1,0 +1,15 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(Aello CONFIG)
+find_dependency(Aello_Physics CONFIG)
+
+include("${CMAKE_CURRENT_LIST_DIR}/Aello_ScriptTargets.cmake")
+
+# Contribute to the Aello::Aello umbrella target - find_dependency(Aello)
+# above already brought it in, see the matching comment in AelloConfig.cmake.
+if(TARGET Aello::Aello)
+    target_link_libraries(Aello::Aello INTERFACE Aello::Script)
+endif()
+
+check_required_components(Aello_Script)

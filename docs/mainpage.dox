@@ -1,0 +1,18 @@
+/**
+ * @file mainpage.dox
+ * @brief Main documentation page of Aello_Script
+ * @author Shodan
+ * @date 04.09.2026
+ *
+ * @mainpage Aello_Script
+ *
+ * A backend-agnostic scripting seam for the Aello ECS: a `ScriptComponent` names
+ * a behavior, a per-frame `ScriptSystem` runs its lifecycle
+ * (`onCreate`/`onUpdate`/`onDestroy`/`onCollision`), and an `IScriptBackend`
+ * supplies the behavior instances. The `NativeScriptBackend` resolves names to
+ * C++ classes registered through `BehaviorRegistry`; the `ManagedScriptBackend`
+ * resolves them to C# `Script` subclasses running in an embedded CoreCLR host,
+ * behind the same `IScriptBackend` interface.
+ *
+ * See @subpage aello_script_guide_csharp_page for how to write a script in C#.
+ */
