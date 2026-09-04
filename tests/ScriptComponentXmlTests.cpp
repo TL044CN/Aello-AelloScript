@@ -102,6 +102,56 @@ void testWorldParsesAndRoundTripsInlineScript() {
           "round-tripped world should still carry the inline Script component");
 }
 
+void testEntityRoundTripsScriptProperties() {
+    EntityData data;
+    data.name = "PropsHolder";
+
+    ScriptComponent component;
+    component.script = "PropertyProbeScript";
+    component.properties = {
+        ScriptProperty{"FlagValue", ScriptPropertyType::Bool, true},
+        ScriptProperty{"CountValue", ScriptPropertyType::Int, 7},
+        ScriptProperty{"SpeedValue", ScriptPropertyType::Float, 2.5f},
+        ScriptProperty{"LabelValue", ScriptPropertyType::String, std::string("hello")},
+        ScriptProperty{"OffsetValue", ScriptPropertyType::Vector3, glm::vec3(1.0f, 2.0f, 3.0f)},
+        ScriptProperty{"TargetValue", ScriptPropertyType::EntityRef, std::string("8451203847502937461")},
+    };
+    data.set<ScriptComponent>(component);
+
+    std::filesystem::path path = std::filesystem::temp_directory_path() / "aello_script_properties.entity.xml";
+    IEntityAsset::writeNewFile(path, data);
+
+    ResourceManager resourceManager;
+    IEntityAsset asset(path, resourceManager);
+    std::shared_ptr<const EntityData> reloadedData = asset.getData();
+    std::filesystem::remove(path);
+
+    const ScriptComponent* reloaded = reloadedData->get<ScriptComponent>();
+    check(reloaded != nullptr, "entity with Script properties should parse");
+    if (not reloaded) return;
+
+    check(reloaded->script == "PropertyProbeScript", "round-tripped script name should match");
+    check(reloaded->properties.size() == 6, "round-tripped Script should carry all 6 properties");
+
+    auto find = [&](const std::string& name) -> const ScriptProperty* {
+        for (const ScriptProperty& property : reloaded->properties)
+            if (property.name == name) return &property;
+        return nullptr;
+    };
+
+    const ScriptProperty* flag = find("FlagValue");
+    check(flag && flag->type == ScriptPropertyType::Bool && std::get<bool>(flag->value) == true,
+          "bool property round-trips");
+    const ScriptProperty* offset = find("OffsetValue");
+    check(offset && offset->type == ScriptPropertyType::Vector3 &&
+              std::get<glm::vec3>(offset->value) == glm::vec3(1.0f, 2.0f, 3.0f),
+          "Vector3 property round-trips");
+    const ScriptProperty* target = find("TargetValue");
+    check(target && target->type == ScriptPropertyType::EntityRef &&
+              std::get<std::string>(target->value) == "8451203847502937461",
+          "EntityRef property round-trips as its target's stringified persistent id, not a runtime handle");
+}
+
 void testWrongAttributeIsRejectedBySchema() {
     ResourceManager resourceManager;
     std::filesystem::path badPath = std::filesystem::temp_directory_path() / "aello_script_bad.entity.xml";
@@ -127,6 +177,7 @@ void testWrongAttributeIsRejectedBySchema() {
 int main() {
     testEntityParsesAndRoundTripsScript();
     testWorldParsesAndRoundTripsInlineScript();
+    testEntityRoundTripsScriptProperties();
     testWrongAttributeIsRejectedBySchema();
 
     if (gFailureCount > 0) {

@@ -96,6 +96,18 @@ std::filesystem::path ensureProject(const std::filesystem::path& scriptsDir) {
     std::filesystem::copy_file(sdkDll, libDir / "Aello.Scripting.dll",
                                std::filesystem::copy_options::overwrite_existing);
 
+    // Best-effort: the XML doc comments (see <GenerateDocumentationFile> in
+    // Aello.Scripting.csproj) sit next to the DLL when built; copying it
+    // alongside is what gives VSCode/OmniSharp hover tooltips when this
+    // scripts/ folder is opened on its own. Its absence (e.g. an older build)
+    // just means no tooltips, not a broken project.
+    std::filesystem::path sdkDoc = sdkDll;
+    sdkDoc.replace_extension(".xml");
+    if (std::filesystem::exists(sdkDoc)) {
+        std::filesystem::copy_file(sdkDoc, libDir / "Aello.Scripting.xml",
+                                   std::filesystem::copy_options::overwrite_existing);
+    }
+
     std::filesystem::path csproj = scriptsDir / "Scripts.csproj";
     std::ofstream out(csproj, std::ios::binary | std::ios::trunc);
     out << ceCsprojTemplate;

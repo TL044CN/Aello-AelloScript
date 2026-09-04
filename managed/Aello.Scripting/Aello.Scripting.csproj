@@ -12,6 +12,11 @@
     <RootNamespace>Aello</RootNamespace>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- Ships as Aello.Scripting.xml next to the .dll (see AelloScript/CMakeLists.txt
+         and ScriptScaffold::ensureProject()) so VSCode/OmniSharp shows hover
+         tooltips for this API when a scripts/ folder is opened on its own,
+         outside AelloEdit. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
 </Project>

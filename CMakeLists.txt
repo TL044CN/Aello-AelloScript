@@ -98,6 +98,7 @@ if(AELLO_SCRIPT_HAS_MANAGED)
         managed/Aello.Scripting/*.cs managed/Aello.Scripting/*.csproj)
     add_custom_command(
         OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/lib/Aello.Scripting.dll
+               ${CMAKE_CURRENT_BINARY_DIR}/lib/Aello.Scripting.xml
         COMMAND ${AELLO_SCRIPT_DOTNET} build
                 ${CMAKE_CURRENT_SOURCE_DIR}/managed/Aello.Scripting/Aello.Scripting.csproj
                 -c Release -o ${CMAKE_CURRENT_BINARY_DIR}/lib --nologo -v quiet
@@ -107,7 +108,13 @@ if(AELLO_SCRIPT_HAS_MANAGED)
     add_custom_target(Aello_Script_ManagedSdk ALL DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/lib/Aello.Scripting.dll)
     add_dependencies(${PROJECT_NAME} Aello_Script_ManagedSdk)
 
+    # Aello.Scripting.xml (the API doc comments, see <GenerateDocumentationFile> in
+    # Aello.Scripting.csproj) ships alongside the .dll it documents so a scripts/
+    # folder opened directly in an external editor (VSCode + OmniSharp/C# Dev Kit)
+    # gets hover tooltips; see ScriptScaffold::ensureProject(), which copies both
+    # into a new project's own lib/ the same way.
     install(FILES ${CMAKE_CURRENT_BINARY_DIR}/lib/Aello.Scripting.dll
+                  ${CMAKE_CURRENT_BINARY_DIR}/lib/Aello.Scripting.xml
                   ${CMAKE_CURRENT_BINARY_DIR}/lib/Aello.Scripting.runtimeconfig.json
             DESTINATION ${CMAKE_INSTALL_LIBDIR})
 endif()

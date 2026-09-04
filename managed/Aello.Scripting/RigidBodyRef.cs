@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Aello.Internal;
 
 namespace Aello;
 
@@ -7,7 +8,7 @@ namespace Aello;
 /// A live view over a native <c>Aello::Physics::RigidBody</c>. v2 exposes only
 /// the linear velocity. A <c>ref struct</c>: do not store it past a hook call.
 /// </summary>
-public readonly ref struct RigidBodyRef
+public readonly ref struct RigidBodyRef : INativeComponentRef<RigidBodyRef>
 {
     private readonly unsafe Layout* _ptr;
 
@@ -19,6 +20,10 @@ public readonly ref struct RigidBodyRef
     }
 
     internal unsafe RigidBodyRef(void* ptr) => _ptr = (Layout*)ptr;
+
+    /// <inheritdoc/>
+    public static unsafe RigidBodyRef FromEntity(Entity entity) =>
+        new RigidBodyRef(Bridge.Api.GetRigidBody(entity.Registry.ToPointer(), entity.Packed));
 
     /// <summary>Whether this reference points at a real RigidBody.</summary>
     public unsafe bool IsValid => _ptr != null;

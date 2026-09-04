@@ -38,6 +38,79 @@ struct NativeApi {
     /// @brief The entity's Aello::Physics::RigidBody, or null (typed void* to
     ///        keep this header free of the physics dependency)
     void* (*getRigidBody)(void* registry, uint64_t entity);
+    /// @brief Whether `entity` is still alive in `registry`
+    /// @return A non-null (opaque, not dereferenceable) sentinel if the entity
+    ///         is alive, null otherwise
+    void* (*getEntity)(void* registry, uint64_t entity);
+    /// @brief The entity's currently-live managed Script instance's GCHandle
+    /// @return The handle, or null if the entity has no ScriptComponent, or
+    ///         its behavior isn't a managed one
+    void* (*getScriptHandle)(void* registry, uint64_t entity);
+    /// @brief Look up an entity by its authored name (requires a NameComponent;
+    ///        first match if more than one entity shares a name)
+    /// @param registry The registry to search
+    /// @param utf8Name The name to look for, UTF-8, not null terminated
+    /// @param nameLength utf8Name's length in bytes
+    /// @return The packed handle, or packEntity(Entity::ceInvalidIndex, 0) if
+    ///         no entity currently has that name
+    uint64_t (*findEntityByName)(void* registry, const char* utf8Name, int nameLength);
+    /// @brief Look up an entity by its persistent id (Aello::Id, stable
+    ///        across saves/reloads, always assigned, unlike a name)
+    /// @param registry The registry to search
+    /// @param id The persistent id to look for
+    /// @return The packed handle, or packEntity(Entity::ceInvalidIndex, 0) if
+    ///         no entity currently has that id
+    uint64_t (*findEntityById)(void* registry, uint64_t id);
+    /// @brief An entity's persistent id
+    /// @param registry The registry to search
+    /// @param entity The packed entity to look up
+    /// @return The entity's Aello::Id, or 0 if it has none (an entity created
+    ///         outside a World's own instantiation path, e.g. by a script)
+    uint64_t (*getEntityId)(void* registry, uint64_t entity);
+    /// @brief Look up every entity with a tag (requires a TagComponent whose
+    ///        space-separated tags include `utf8Tag`)
+    /// @param registry The registry to search
+    /// @param utf8Tag The tag to look for, UTF-8, not null terminated
+    /// @param tagLength utf8Tag's length in bytes
+    /// @param outHandles Caller-owned buffer of packed handles, filled with
+    ///        up to outCapacity matches
+    /// @param outCapacity outHandles' capacity, in handles
+    /// @return The total number of matches (may exceed outCapacity; only the
+    ///         first outCapacity were written)
+    int (*findEntitiesByTag)(void* registry, const char* utf8Tag, int tagLength, uint64_t* outHandles, int outCapacity);
+    /// @brief Get a live pointer to a registered (AELLO_COMPONENT-marked)
+    ///        component by its registry tag name, e.g. "Transform"/"RigidBody"
+    /// @details Backs Entity.GetComponent<T>() for the POD-safe wrapper types
+    ///          (TransformRef/RigidBodyRef) that overlay this pointer directly;
+    ///          the pointer is only valid for the duration of the call it was
+    ///          fetched in, same rule as getTransform()/getRigidBody()
+    /// @param registry The registry to search
+    /// @param entity The packed entity to look up
+    /// @param utf8Tag The component's registry tag name, UTF-8, not null terminated
+    /// @param tagLength utf8Tag's length in bytes
+    /// @return The live component pointer, or null if the tag is unknown or
+    ///         the entity doesn't have that component
+    void* (*getComponentByTag)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength);
+    /// @brief Read a reflected float field of any registered component, by
+    ///        component tag + field name (see getComponentByTag); backs the
+    ///        camera-controller Ref wrapper types, whose fields aren't safe to
+    ///        overlay directly since the component also has a std::string field
+    /// @return 1 and writes outValue if the entity has that component and it
+    ///         has a float field of that name, 0 otherwise
+    int (*getComponentFloatField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                  const char* utf8Field, int fieldLength, float* outValue);
+    /// @return 1 if the entity has that component and it has a float field of
+    ///         that name, 0 otherwise
+    int (*setComponentFloatField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                  const char* utf8Field, int fieldLength, float value);
+    /// @return 1 and fills outUtf8 (truncated, null terminated) if the entity
+    ///         has that component and it has a string field of that name, 0 otherwise
+    int (*getComponentStringField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                   const char* utf8Field, int fieldLength, char* outUtf8, int outCapacity);
+    /// @return 1 if the entity has that component and it has a string field of
+    ///         that name, 0 otherwise
+    int (*setComponentStringField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                   const char* utf8Field, int fieldLength, const char* utf8Value, int valueLength);
     /// @brief 1 if held, 0 otherwise (int, not bool, for a stable managed ABI)
     int (*inputKeyHeld)(int key);
     int (*inputKeyPressed)(int key);
@@ -71,6 +144,38 @@ struct ManagedEntryPoints {
     void (*invokeCollision)(void* handle, uint64_t other);
     void (*invokeDestroy)(void* handle);
     void (*releaseBehavior)(void* handle);
+
+    /// @return The number of [Serialized] fields `utf8BehaviorName`'s Script
+    ///         subclass declares, or 0 if the name is unknown
+    int (*describePropertyCount)(const char* utf8BehaviorName);
+    /// @brief Describe one [Serialized] field of a behavior, independent of
+    ///        any particular entity/instance
+    /// @param utf8BehaviorName A name resolved by isBehavior()
+    /// @param index The field's index; valid range is `[0, describePropertyCount(utf8BehaviorName))`
+    /// @param outUtf8 Written with the field's name (truncated, null terminated)
+    /// @param outCapacity outUtf8's size in bytes, including the null terminator
+    /// @param outTypeTag Written with the field's Aello::Script::ScriptPropertyType,
+    ///        cast to int (0 Bool, 1 Int, 2 Float, 3 String, 4 Vector3, 5 EntityRef)
+    /// @return 1 if utf8BehaviorName/index are valid and both outputs were
+    ///         written, 0 otherwise (including a field type this ABI doesn't support)
+    int (*describePropertyAt)(const char* utf8BehaviorName, int index, char* outUtf8, int outCapacity, int* outTypeTag);
+    /// @brief Set an instance's [Serialized] bool/int/float/string/Vector3
+    ///        field by name: one entry point per value type, matching this
+    ///        ABI's style elsewhere (getTransform/getRigidBody, and so on)
+    /// @param handle A live handle from createBehavior()
+    /// @param utf8Name The field's name, from describePropertyAt()
+    /// @return 1 if `handle` has a [Serialized] field of that name and type, 0 otherwise
+    /// @{
+    int (*setPropertyBool)(void* handle, const char* utf8Name, int value);
+    int (*setPropertyInt)(void* handle, const char* utf8Name, int value);
+    int (*setPropertyFloat)(void* handle, const char* utf8Name, float value);
+    int (*setPropertyString)(void* handle, const char* utf8Name, const char* utf8Value);
+    int (*setPropertyVector3)(void* handle, const char* utf8Name, float x, float y, float z);
+    /// @param packedEntity An already-resolved entity handle (e.g. from
+    ///        findEntityById() on the native side; EntityRef properties are
+    ///        authored as a persistent id, but applied as a resolved handle)
+    int (*setPropertyEntity)(void* handle, const char* utf8Name, uint64_t packedEntity);
+    /// @}
 };
 
 } // namespace Aello::Script

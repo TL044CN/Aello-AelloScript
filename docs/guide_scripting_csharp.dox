@@ -52,20 +52,81 @@
  *
  * @section aello_script_guide_csharp_page_entity Entity and components
  * `Entity.Transform` returns a `TransformRef`: a live view over the entity's
- * position, rotation, and scale, readable and writable directly. `Entity.TryGetRigidBody`
- * returns a `RigidBodyRef` (today just its linear `Velocity`) if the entity has
- * a `RigidBody`.
- * @note Both `TransformRef` and `RigidBodyRef` are `ref struct`s wrapping a
+ * position, rotation, and scale, readable and writable directly.
+ * `Entity.GetComponent<T>()` returns a live view of any other native
+ * component type the SDK exposes a Ref for; today `RigidBodyRef` (just its
+ * linear `Velocity`), `OrbitCameraControllerRef`/`ThirdPersonCameraControllerRef`
+ * (`Target`/`Distance` live, `Yaw`/`Pitch` initial-only), and
+ * `FPSCameraControllerRef` (`MoveSpeed`/`LookSensitivity`). Always check the
+ * result's own `IsValid` before reading/writing through it, since the entity
+ * may not actually have that component.
+ * @note `TransformRef` and `RigidBodyRef` are `ref struct`s wrapping a
  *       pointer into native memory that a Registry mutation can invalidate.
  *       Fetch a fresh one every time you need it; never store one in a field
- *       or across an `await`.
+ *       or across an `await`. The camera-controller Refs hold no such pointer
+ *       (they re-read through the entity on every access), so they're safe to
+ *       store, but still re-fetch with `GetComponent<T>()` after a frame boundary.
  * @code{.cs}
  * protected override void OnUpdate(float deltaTime)
  * {
  *     if (Input.KeyHeld(Key.W)) Entity.Transform.Position += new System.Numerics.Vector3(0, 0, deltaTime);
- *     if (Entity.TryGetRigidBody(out RigidBodyRef body)) body.Velocity *= 0.98f;
+ *     var body = Entity.GetComponent<RigidBodyRef>();
+ *     if (body.IsValid) body.Velocity *= 0.98f;
  * }
  * @endcode
+ *
+ * @section aello_script_guide_csharp_page_lookup Finding other entities
+ * `Entity.IsValid` reports whether a handle still refers to a live entity.
+ * `Entity.Id` is that entity's persistent id (stable across saves/reloads,
+ * assigned automatically to every entity a World instantiates; unlike a
+ * name, it's never 0 for one of those). `Script.Query` looks up other
+ * entities, three ways, all returning `null`/empty if nothing matches:
+ * - `Query.ById(ulong id)`: by persistent id, always works, since every
+ *   entity instantiated from a World has one.
+ * - `Query.ByName(string name)`: by name, only finds entities that have a
+ *   `Name` component explicitly added in the Inspector (Add Component > Name).
+ *   Not every entity has one, but the Inspector enforces that authored names
+ *   are unique, so a match is unambiguous.
+ * - `Query.ByTag(string tag) -> List<Entity>`: every entity that has a `Tags`
+ *   component (Add Component > Tags, a space-separated list) including it;
+ *   unlike names, tags aren't unique, so more than one entity can match.
+ * @code{.cs}
+ * protected override void OnCreate()
+ * {
+ *     Entity? target = Query.ByName("Player");
+ *     if (target is Entity player && player.IsValid)
+ *         Log.Info($"found the player at index {player.Index}, id {player.Id}");
+ * }
+ * @endcode
+ * All three only see entities that exist in the registry at the moment
+ * they're called; none of them wait for one to appear later.
+ *
+ * @section aello_script_guide_csharp_page_properties Serialized properties
+ * Mark a field `[Serialized]` to expose it as an authored, per-entity value in
+ * the Inspector, the same idea as Unity's `[SerializeField]`. Supported field
+ * types: `bool`, `int`, `float`, `string`, `System.Numerics.Vector3`, and
+ * `Entity` (shown as a picker in the Inspector, listing every entity in the
+ * open world by its Name component if it has one, or "Entity #&lt;id&gt;"
+ * otherwise, authored/resolved by persistent id, so it works for an entity
+ * with no Name component too):
+ * @code{.cs}
+ * public class Orbit : Script
+ * {
+ *     [Serialized] public float Speed = 1.0f;
+ *     [Serialized] public Entity Target;
+ *
+ *     protected override void OnUpdate(float deltaTime)
+ *     {
+ *         if (!Target.IsValid) return;
+ *         // ... orbit Target.Transform.Position at Speed ...
+ *     }
+ * }
+ * @endcode
+ * A `[Serialized]` field's authored value is applied once, right after the
+ * instance is created and before `OnCreate` runs, so `OnCreate` always sees
+ * the Inspector-authored values, not a field's C# initializer default, if the
+ * user set one in the editor. A field with no attribute is a plain private
+ * implementation detail, invisible to the Inspector, exactly like today.
  *
  * @section aello_script_guide_csharp_page_input Input
  * `Aello.Input` is polled keyboard/mouse state: `KeyHeld`/`KeyPressed`/`KeyReleased(int key)`
@@ -96,6 +157,14 @@
  * opening the project) runs `dotnet build` and hands the resulting assembly to
  * the CoreCLR host.
  *
+ * `scripts/lib/` also gets a copy of `Aello.Scripting.xml` (the API doc
+ * comments, compiled from this SDK's `<summary>`/`<param>` comments) alongside
+ * the dll: that's what gives an external editor (VSCode + the C# Dev Kit or
+ * OmniSharp) hover tooltips and IntelliSense when `scripts/` is opened on its
+ * own, not just inside AelloEdit. If a script edited externally while its tab
+ * is open in the Code Editor changes on disk, the Code Editor notices (reloads
+ * it automatically if the tab has no unsaved changes, otherwise asks first).
+ *
  * @section aello_script_guide_csharp_page_attaching Attaching a script to an entity
  * Give the entity a `Script` component and pick the class from the Inspector's
  * combo, which lists every native builtin plus every `Script` subclass found in
@@ -106,8 +175,23 @@
  * @section aello_script_guide_csharp_page_see_also See Also
  * - `Aello::Script::ScriptComponent`, `Aello::Script::ScriptSystem`: the C++
  *   side that drives a script's lifecycle
+ * - `Aello::Script::ScriptComponent::properties`, `Aello::Script::ScriptProperty`:
+ *   the C++-side storage for `[Serialized]` field values, and how they
+ *   round-trip through `<Property>` child XML; see
+ *   `Aello::Script::ManagedBehavior::onCreate()` for exactly when they're applied
+ * - `Aello::EntityIdComponent`, `Aello::findEntityById()`: the always-present
+ *   persistent-id index `Query.ById` and an `Entity`-typed `[Serialized]`
+ *   field both resolve through
+ * - `Aello::NameComponent`, `Aello::findEntityByName()`: the opt-in, editor-
+ *   enforced-unique name index `Query.ByName` resolves through
+ * - `Aello::TagComponent`, `Aello::findEntitiesByTag()`: the opt-in tag index
+ *   `Query.ByTag` resolves through
+ * - `Aello::Serialization::ComponentRegistry`: the type-erased, tag-name-keyed
+ *   component lookup `Entity.GetComponent<T>()`'s field-accessor Ref types
+ *   (`OrbitCameraControllerRef` and friends) resolve through
  * - `Aello::Script::IScriptBackend`, `Aello::Script::ManagedScriptBackend`: how
- *   a script name resolves to a running instance
+ *   a script name resolves to a running instance, and
+ *   `ManagedScriptBackend::describeProperties()` for the Inspector's property list
  * - `Aello::Script::IScriptAsset`: the `ResourceManager` asset that builds a
  *   `.csproj` and tracks its assembly
  */

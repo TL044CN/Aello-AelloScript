@@ -13,14 +13,23 @@
 #include <Aello_Script/IScriptAsset.hpp>
 #include <Aello_Script/IScriptBehavior.hpp>
 #include <Aello_Script/Managed/ManagedScriptBackend.hpp>
+#include <Aello_Script/Managed/ScriptScaffold.hpp>
 #include <Aello_Script/ScriptComponent.hpp>
 #include <Aello_Script/ScriptSystem.hpp>
 
+#include <Aello/Camera/CameraControllerComponents.hpp>
+#include <Aello/Camera/CameraControllerSystem.hpp>
 #include <Aello/Core/Application.hpp>
+#include <Aello/Core/Id.hpp>
 #include <Aello/Core/Input.hpp>
+#include <Aello/ECS/EntityIdComponent.hpp>
+#include <Aello/ECS/NameComponent.hpp>
 #include <Aello/ECS/Registry.hpp>
+#include <Aello/ECS/TagComponent.hpp>
 #include <Aello/ECS/Transform.hpp>
 #include <Aello/Resource/ResourceManager.hpp>
+
+#include <Aello_Physics/Components/RigidBody.hpp>
 
 #include <algorithm>
 #include <cstdio>
@@ -67,7 +76,22 @@ int main() {
     if (not asset) return 1;
 
     ManagedScriptBackend backend;
-    backend.setScriptAsset(asset);
+    try {
+        backend.setScriptAsset(asset);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "FAIL: ManagedScriptBackend::setScriptAsset() threw: %s\n", e.what());
+        return 1;
+    }
+
+    // setScriptAsset() must load the assembly right away (not defer to the next
+    // load() call), so the editor Inspector's script picker/property list work
+    // before Play is ever pressed: this is the regression the "[Serialized]
+    // values don't appear in the editor" bug report was actually about.
+    std::vector<std::string> namesBeforeExplicitLoad = backend.behaviorNames();
+    check(std::find(namesBeforeExplicitLoad.begin(), namesBeforeExplicitLoad.end(), "SpinScript") !=
+              namesBeforeExplicitLoad.end(),
+          "behaviorNames() already lists SpinScript right after setScriptAsset(), before any load() call");
+
     try {
         backend.load();
     } catch (const std::exception& e) {
@@ -97,6 +121,281 @@ int main() {
     check(orientation != glm::quat(1.0f, 0.0f, 0.0f, 0.0f), "the C# SpinScript rotated the Transform");
 
     system.shutdown();
+
+    // Entity lookup: a "Target" entity (named, tagged, and given a persistent
+    // id; all three opt-in) plus a FindProbeScript entity that exercises
+    // Query.ByName()/ById()/ByTag() in OnCreate and signals the results
+    // through its own Transform (see FindProbeScript.cs). Its own registry,
+    // isolated from the SpinScript entity above. A second tagged entity
+    // proves Query.ByTag() returns every match, not just the first.
+    Registry lookupRegistry;
+    Entity target = lookupRegistry.create();
+    lookupRegistry.emplace<NameComponent>(target, "Target");
+    lookupRegistry.emplace<TagComponent>(target, "probe-tag");
+    Id targetId = generateId();
+    lookupRegistry.emplace<EntityIdComponent>(target, targetId);
+    lookupRegistry.emplace<Transform>(target, Transform{});
+
+    Entity secondTagged = lookupRegistry.create();
+    lookupRegistry.emplace<TagComponent>(secondTagged, "probe-tag");
+    lookupRegistry.emplace<Transform>(secondTagged, Transform{});
+
+    Entity probe = lookupRegistry.create();
+    lookupRegistry.emplace<Transform>(probe, Transform{});
+    lookupRegistry.emplace<ScriptComponent>(probe, ScriptComponent{{}, "FindProbeScript"});
+
+    // Serialized properties: a PropertyProbeScript entity authoring one value per
+    // supported type (see PropertyProbeScript.cs), including an EntityRef pointing
+    // at the same "Target" entity above by its persistent id (stringified); proves
+    // properties are applied before OnCreate runs.
+    ScriptComponent propertyProbeComponent;
+    propertyProbeComponent.script = "PropertyProbeScript";
+    propertyProbeComponent.properties = {
+        ScriptProperty{"FlagValue", ScriptPropertyType::Bool, true},
+        ScriptProperty{"CountValue", ScriptPropertyType::Int, 7},
+        ScriptProperty{"SpeedValue", ScriptPropertyType::Float, 2.5f},
+        ScriptProperty{"LabelValue", ScriptPropertyType::String, std::string("hello")},
+        ScriptProperty{"OffsetValue", ScriptPropertyType::Vector3, glm::vec3(1.0f, 2.0f, 3.0f)},
+        ScriptProperty{"TargetValue", ScriptPropertyType::EntityRef, std::to_string(targetId)},
+    };
+    Entity propertyProbe = lookupRegistry.create();
+    lookupRegistry.emplace<Transform>(propertyProbe, Transform{});
+    lookupRegistry.emplace<ScriptComponent>(propertyProbe, propertyProbeComponent);
+
+    // Cross-script reference: a "Receiver" entity plus a "Sender" entity that
+    // finds it by name in OnUpdate and sets a public field directly on its live
+    // ReceiverProbeScript instance via Entity.GetScript<T>(); see
+    // SenderProbeScript.cs/ReceiverProbeScript.cs.
+    Entity receiver = lookupRegistry.create();
+    lookupRegistry.emplace<NameComponent>(receiver, "Receiver");
+    lookupRegistry.emplace<Transform>(receiver, Transform{});
+    lookupRegistry.emplace<ScriptComponent>(receiver, ScriptComponent{{}, "ReceiverProbeScript"});
+
+    Entity sender = lookupRegistry.create();
+    lookupRegistry.emplace<Transform>(sender, Transform{});
+    lookupRegistry.emplace<ScriptComponent>(sender, ScriptComponent{{}, "SenderProbeScript"});
+
+    ScriptSystem lookupSystem(lookupRegistry, backend, Input::instance());
+    lookupSystem.onWorldLoaded();
+    lookupSystem.update(0.1f);
+
+    const Transform& probeTransform = lookupRegistry.get<Transform>(probe);
+    check(probeTransform.position.x == 1.0f,
+          "Query.ByName() resolved the \"Target\" entity by name, and it reported IsValid");
+    check(probeTransform.position.y == 1.0f, "Query.ByName() returned null for a name no entity has");
+    check(probeTransform.position.z == 1.0f, "Query.ById(target.Id) resolved to the same entity Query.ByName() did");
+    check(probeTransform.scale.x == 2.0f, "Query.ByTag(\"probe-tag\") resolved both tagged entities");
+
+    check(lookupRegistry.get<Transform>(propertyProbe).position.x == 1.0f,
+          "every [Serialized] property (bool/int/float/string/Vector3/EntityRef) was applied before OnCreate ran");
+
+    check(lookupRegistry.get<Transform>(sender).position.x == 1.0f,
+          "Sender resolved Receiver's live ReceiverProbeScript instance via Entity.GetScript<T>()");
+
+    // Receiver only sees the field Sender set on the frame after Sender set it.
+    lookupSystem.update(0.1f);
+    check(lookupRegistry.get<Transform>(receiver).scale.x == 2.0f,
+          "the value Sender set through GetScript<T>() actually reached Receiver's own instance");
+
+    lookupSystem.shutdown();
+
+    // Reported bug repro: a camera entity driven by CameraControllerSystem
+    // (OrbitCameraControllerComponent), plus a FollowerProbeScript entity that
+    // reads the camera's Transform through a [Serialized] Entity field every
+    // frame, mirroring the user's own testScript.cs exactly. Reported symptom:
+    // the follower's copied position is correct on the first frame, then
+    // becomes garbage on every subsequent frame.
+    Registry followRegistry;
+
+    Entity camera = followRegistry.create();
+    followRegistry.emplace<Transform>(camera, Transform{});
+    OrbitCameraControllerComponent orbitComponent;
+    orbitComponent.distance = 8.0f;
+    followRegistry.emplace<OrbitCameraControllerComponent>(camera, orbitComponent);
+    Id cameraId = generateId();
+    followRegistry.emplace<EntityIdComponent>(camera, cameraId);
+
+    Entity follower = followRegistry.create();
+    followRegistry.emplace<Transform>(follower, Transform{});
+    ScriptComponent followerComponent;
+    followerComponent.script = "FollowerProbeScript";
+    followerComponent.properties = {
+        ScriptProperty{"mFollowEntity", ScriptPropertyType::EntityRef, std::to_string(cameraId)},
+    };
+    followRegistry.emplace<ScriptComponent>(follower, followerComponent);
+
+    CameraControllerSystem cameraSystem(followRegistry, Input::instance());
+    ScriptSystem followScriptSystem(followRegistry, backend, Input::instance());
+    followScriptSystem.onWorldLoaded();
+
+    for (int frame = 0; frame < 5; ++frame) {
+        cameraSystem.update(0.016f);
+        followScriptSystem.update(0.016f);
+
+        const glm::vec3& followerPosition = followRegistry.get<Transform>(follower).position;
+        const glm::vec3& cameraPosition = followRegistry.get<Transform>(camera).position;
+        check(glm::length(followerPosition - cameraPosition) < 0.01f,
+              "frame " + std::to_string(frame) +
+                  ": FollowerProbeScript's copied position matches the camera's real Transform");
+    }
+    followScriptSystem.shutdown();
+
+    // Entity.GetComponent<T>(): RigidBodyRef (replacing TryGetRigidBody) and
+    // OrbitCameraControllerRef, retargeting/redistancing an already-authored
+    // camera from a script; the actual motivating use case (see
+    // ComponentRefProbeScript.cs).
+    Registry componentRefRegistry;
+
+    Entity originalTarget = componentRefRegistry.create();
+    componentRefRegistry.emplace<Transform>(originalTarget, Transform{});
+    componentRefRegistry.emplace<NameComponent>(originalTarget, "OriginalTarget");
+    Id originalTargetId = generateId();
+    componentRefRegistry.emplace<EntityIdComponent>(originalTarget, originalTargetId);
+
+    Entity newTarget = componentRefRegistry.create();
+    componentRefRegistry.emplace<Transform>(newTarget, Transform{});
+    componentRefRegistry.emplace<NameComponent>(newTarget, "NewTarget");
+    Id newTargetId = generateId();
+    componentRefRegistry.emplace<EntityIdComponent>(newTarget, newTargetId);
+
+    Entity componentRefProbe = componentRefRegistry.create();
+    componentRefRegistry.emplace<Transform>(componentRefProbe, Transform{});
+    componentRefRegistry.emplace<Physics::RigidBody>(componentRefProbe, Physics::RigidBody{});
+    OrbitCameraControllerComponent probeCameraComponent;
+    probeCameraComponent.target = std::to_string(originalTargetId);
+    componentRefRegistry.emplace<OrbitCameraControllerComponent>(componentRefProbe, probeCameraComponent);
+    componentRefRegistry.emplace<ScriptComponent>(componentRefProbe, ScriptComponent{{}, "ComponentRefProbeScript"});
+
+    ScriptSystem componentRefSystem(componentRefRegistry, backend, Input::instance());
+    componentRefSystem.onWorldLoaded();
+    componentRefSystem.update(0.016f);
+
+    const Transform& componentRefTransform = componentRefRegistry.get<Transform>(componentRefProbe);
+    check(componentRefTransform.position.x == 1.0f,
+          "Entity.GetComponent<RigidBodyRef>() round-tripped a velocity write");
+    check(componentRefTransform.position.y == 1.0f,
+          "Entity.GetComponent<OrbitCameraControllerRef>().Target matched the authored target");
+    check(componentRefTransform.position.z == 1.0f, "OrbitCameraControllerRef.Distance round-tripped a write");
+    check(componentRefTransform.scale.x == 1.0f,
+          "setting OrbitCameraControllerRef.Target retargeted the live component");
+
+    componentRefSystem.shutdown();
+
+    // Live retarget: mirrors a reported bug where a script sets
+    // ThirdPersonCameraControllerRef.Target every frame on the same entity
+    // CameraControllerSystem is already driving, in the same system order the
+    // real editor uses (CameraControllerSystem then ScriptSystem; see
+    // SceneViewportLayer::onUpdate()). Proves a script can retarget an
+    // already-running camera, not just round-trip its own fields in isolation
+    // like the componentRefRegistry test above does (see LiveRetargetProbeScript.cs).
+    Registry retargetRegistry;
+
+    Entity movingTarget = retargetRegistry.create();
+    retargetRegistry.emplace<Transform>(movingTarget, glm::vec3(10.0f, 0.0f, 0.0f));
+    Id movingTargetId = generateId();
+    retargetRegistry.emplace<EntityIdComponent>(movingTarget, movingTargetId);
+
+    Entity retargetCamera = retargetRegistry.create();
+    retargetRegistry.emplace<Transform>(retargetCamera, glm::vec3(0.0f, 0.0f, 5.0f));
+    retargetRegistry.emplace<ThirdPersonCameraControllerComponent>(retargetCamera,
+                                                                   ThirdPersonCameraControllerComponent{});
+    ScriptComponent retargetScriptComponent;
+    retargetScriptComponent.script = "LiveRetargetProbeScript";
+    retargetScriptComponent.properties = {
+        ScriptProperty{"mFollowEntity", ScriptPropertyType::EntityRef, std::to_string(movingTargetId)},
+    };
+    retargetRegistry.emplace<ScriptComponent>(retargetCamera, retargetScriptComponent);
+
+    CameraControllerSystem retargetCameraSystem(retargetRegistry, Input::instance());
+    ScriptSystem retargetScriptSystem(retargetRegistry, backend, Input::instance());
+    retargetScriptSystem.onWorldLoaded();
+
+    for (int frame = 0; frame < 5; ++frame) {
+        retargetCameraSystem.update(0.016f);
+        retargetScriptSystem.update(0.016f);
+    }
+
+    const glm::vec3& retargetedCameraPosition = retargetRegistry.get<Transform>(retargetCamera).position;
+    glm::vec3 expectedPosition = retargetRegistry.get<Transform>(movingTarget).position + glm::vec3(0.0f, 0.0f, 5.0f);
+    check(glm::length(retargetedCameraPosition - expectedPosition) < 0.01f,
+          "a script setting ThirdPersonCameraControllerRef.Target every frame actually retargets the live camera");
+
+    retargetScriptSystem.shutdown();
+
+    // Null-registry safety: a reported live crash traced to a never-assigned
+    // [Serialized] Entity field (Registry stays IntPtr.Zero, Packed stays 0
+    // when nothing was picked in the Inspector). Every native entry point
+    // that takes a registry pointer now checks for null before dereferencing
+    // it, so IsValid/Id/GetComponent<T>() all report "invalid" instead of
+    // segfaulting the whole engine (see NullEntityProbeScript.cs).
+    Registry nullEntityRegistry;
+    Entity nullEntityProbe = nullEntityRegistry.create();
+    nullEntityRegistry.emplace<Transform>(nullEntityProbe, Transform{});
+    nullEntityRegistry.emplace<ScriptComponent>(nullEntityProbe, ScriptComponent{{}, "NullEntityProbeScript"});
+
+    ScriptSystem nullEntitySystem(nullEntityRegistry, backend, Input::instance());
+    nullEntitySystem.onWorldLoaded();
+
+    const Transform& nullEntityTransform = nullEntityRegistry.get<Transform>(nullEntityProbe);
+    check(nullEntityTransform.position.x == 1.0f, "a never-assigned Entity field reports IsValid == false");
+    check(nullEntityTransform.position.y == 1.0f, "a never-assigned Entity field's Id reads 0, not a crash");
+    check(nullEntityTransform.position.z == 1.0f,
+          "GetComponent<RigidBodyRef>() on a never-assigned Entity reports IsValid == false");
+    check(nullEntityTransform.scale.x == 1.0f,
+          "GetComponent<OrbitCameraControllerRef>() on a never-assigned Entity reports IsValid == false");
+
+    nullEntitySystem.shutdown();
+
+    // Reload regression: rebuilding a script project at the same assembly path
+    // must be read fresh, not served from a stale already-loaded assembly (the
+    // collectible AssemblyLoadContext fix in Bridge.cs). Uses its own scratch
+    // project, independent of the TestScripts fixture above.
+    std::filesystem::path scratchDir = std::filesystem::temp_directory_path() / "aello_reload_test";
+    std::error_code ec;
+    std::filesystem::remove_all(scratchDir, ec);
+
+    std::filesystem::path reloadCsproj;
+    std::filesystem::path scriptPath;
+    try {
+        reloadCsproj = ScriptScaffold::ensureProject(scratchDir);
+        scriptPath = ScriptScaffold::createScript(scratchDir, "ReloadProbeV1");
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "FAIL: reload test scaffold setup threw: %s\n", e.what());
+        return 1;
+    }
+
+    ResourceManager reloadResourceManager;
+    std::shared_ptr<IScriptAsset> reloadAsset;
+    try {
+        reloadAsset = reloadResourceManager.loadAnyAs<IScriptAsset>(reloadCsproj);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "FAIL: reload test initial build threw: %s\n", e.what());
+        return 1;
+    }
+    check(reloadAsset != nullptr, "reload test: scratch project built");
+
+    ManagedScriptBackend reloadBackend;
+    reloadBackend.setScriptAsset(reloadAsset);
+    reloadBackend.load();
+    check(reloadBackend.create("ReloadProbeV1") != nullptr, "reload test: v1 class resolves after the first load");
+
+    // Simulate an edit: swap which class the project defines, rebuild at the
+    // same assembly path, and reload through the real ChromeLayer::rebuildScripts() path.
+    std::filesystem::remove(scriptPath, ec);
+    try {
+        ScriptScaffold::createScript(scratchDir, "ReloadProbeV2");
+        reloadAsset->reload();
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "FAIL: reload test rebuild threw: %s\n", e.what());
+        return 1;
+    }
+    reloadBackend.setScriptAsset(reloadAsset);
+    reloadBackend.load();
+
+    check(reloadBackend.create("ReloadProbeV2") != nullptr,
+          "reload test: rebuilding at the same path picks up the code change");
+    check(reloadBackend.create("ReloadProbeV1") == nullptr,
+          "reload test: the old class is gone, not served from a stale cached assembly");
 
     if (gFailureCount > 0) {
         std::fprintf(stderr, "%d check(s) failed\n", gFailureCount);

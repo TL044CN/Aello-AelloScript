@@ -1,0 +1,4 @@
+# .NET build output (dotnet build drops these into the source tree)
+bin/
+obj/
+*.user

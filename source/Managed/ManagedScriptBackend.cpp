@@ -27,6 +27,7 @@ namespace Aello::Script {
 void ManagedScriptBackend::setScriptAsset(std::shared_ptr<IScriptAsset> asset) {
     mScriptAsset = std::move(asset);
     mAssemblyLoaded = false;
+    load();
 }
 
 void ManagedScriptBackend::load() {
@@ -67,6 +68,23 @@ std::vector<std::string> ManagedScriptBackend::behaviorNames() const {
         if (api.behaviorNameAt(i, buffer, sizeof(buffer))) names.emplace_back(buffer);
     }
     return names;
+}
+
+std::vector<PropertyDescriptor> ManagedScriptBackend::describeProperties(const std::string& behaviorName) const {
+    if (not mAssemblyLoaded) return {};
+
+    const ManagedEntryPoints& api = ManagedRuntime::instance().entryPoints();
+    int count = api.describePropertyCount(behaviorName.c_str());
+
+    std::vector<PropertyDescriptor> descriptors;
+    descriptors.reserve(static_cast<std::size_t>(std::max(count, 0)));
+    char buffer[256];
+    for (int i = 0; i < count; ++i) {
+        int typeTag = 0;
+        if (api.describePropertyAt(behaviorName.c_str(), i, buffer, sizeof(buffer), &typeTag))
+            descriptors.push_back(PropertyDescriptor{buffer, static_cast<ScriptPropertyType>(typeTag)});
+    }
+    return descriptors;
 }
 
 } // namespace Aello::Script

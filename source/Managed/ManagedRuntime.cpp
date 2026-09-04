@@ -10,12 +10,18 @@
  */
 #include "Aello_Script/Managed/ManagedRuntime.hpp"
 
+#include "Aello_Script/Managed/ManagedScriptHandleComponent.hpp"
+
 #include <Aello/Core/Exceptions.hpp>
 #include <Aello/Core/Input.hpp>
 #include <Aello/Core/Logger.hpp>
 #include <Aello/ECS/Entity.hpp>
+#include <Aello/ECS/EntityIdComponent.hpp>
+#include <Aello/ECS/NameComponent.hpp>
 #include <Aello/ECS/Registry.hpp>
+#include <Aello/ECS/TagComponent.hpp>
 #include <Aello/ECS/Transform.hpp>
+#include <Aello/Serialization/ComponentRegistry.hpp>
 
 #include <Aello_Physics/Components/RigidBody.hpp>
 
@@ -25,9 +31,13 @@
 
 #include <dlfcn.h>
 
+#include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <string>
+#include <string_view>
+#include <vector>
 
 #ifndef AELLO_SCRIPT_MANAGED_DLL_DIR
 #define AELLO_SCRIPT_MANAGED_DLL_DIR ""
@@ -45,12 +55,149 @@ Entity unpackEntity(uint64_t packed) {
 
 // --- the native callbacks handed to managed code -------------------------------
 
+/// @brief Every native entry point below takes a `void* registry` handed back
+///        a C# Entity struct; a default/never-assigned Entity (e.g. a
+///        `[Serialized] Entity` field left unset in the Inspector) carries a
+///        null registry pointer, not a special sentinel, so every one of
+///        these must check for that BEFORE dereferencing it; a script
+///        checking `.IsValid` first must not crash finding out the entity
+///        isn't valid
+uint64_t invalidPacked() {
+    return packEntity(Entity::ceInvalidIndex, 0);
+}
+
 Aello::Transform* nativeGetTransform(void* registry, uint64_t entity) {
+    if (not registry) return nullptr;
     return static_cast<Registry*>(registry)->tryGet<Transform>(unpackEntity(entity));
 }
 
 void* nativeGetRigidBody(void* registry, uint64_t entity) {
+    if (not registry) return nullptr;
     return static_cast<Registry*>(registry)->tryGet<Physics::RigidBody>(unpackEntity(entity));
+}
+
+void* nativeGetEntity(void* registry, uint64_t entity) {
+    if (not registry) return nullptr;
+    return static_cast<Registry*>(registry)->isValid(unpackEntity(entity)) ? registry : nullptr;
+}
+
+void* nativeGetScriptHandle(void* registry, uint64_t entity) {
+    if (not registry) return nullptr;
+    const ManagedScriptHandleComponent* component =
+        static_cast<Registry*>(registry)->tryGet<ManagedScriptHandleComponent>(unpackEntity(entity));
+    return component ? component->handle : nullptr;
+}
+
+uint64_t nativeFindEntityByName(void* registry, const char* utf8Name, int nameLength) {
+    if (not registry) return invalidPacked();
+    Entity found = findEntityByName(*static_cast<Registry*>(registry),
+                                    std::string_view(utf8Name, static_cast<std::size_t>(nameLength)));
+    return packEntity(found.index, found.generation);
+}
+
+uint64_t nativeFindEntityById(void* registry, uint64_t id) {
+    if (not registry) return invalidPacked();
+    Entity found = findEntityById(*static_cast<Registry*>(registry), id);
+    return packEntity(found.index, found.generation);
+}
+
+uint64_t nativeGetEntityId(void* registry, uint64_t entity) {
+    if (not registry) return 0;
+    const EntityIdComponent* idComponent =
+        static_cast<Registry*>(registry)->tryGet<EntityIdComponent>(unpackEntity(entity));
+    return idComponent ? idComponent->id : 0;
+}
+
+int nativeFindEntitiesByTag(void* registry, const char* utf8Tag, int tagLength, uint64_t* outHandles, int outCapacity) {
+    if (not registry) return 0;
+    std::vector<Entity> found = findEntitiesByTag(*static_cast<Registry*>(registry),
+                                                  std::string_view(utf8Tag, static_cast<std::size_t>(tagLength)));
+    int written = std::min(static_cast<int>(found.size()), outCapacity);
+    for (int i = 0; i < written; ++i)
+        outHandles[i] =
+            packEntity(found[static_cast<std::size_t>(i)].index, found[static_cast<std::size_t>(i)].generation);
+    return static_cast<int>(found.size());
+}
+
+void* nativeGetComponentByTag(void* registry, uint64_t entity, const char* utf8Tag, int tagLength) {
+    if (not registry) return nullptr;
+    const ComponentRegistryEntry* entry =
+        ComponentRegistry::instance().find(std::string_view(utf8Tag, static_cast<std::size_t>(tagLength)));
+    if (not entry || not entry->tryGetLiveErased) return nullptr;
+    return entry->tryGetLiveErased(*static_cast<Registry*>(registry), unpackEntity(entity));
+}
+
+/// @brief Find `field` among `entry`'s reflected fields, restricted to `kind`
+const ErasedField* findErasedField(const ComponentRegistryEntry& entry, std::string_view field,
+                                   ErasedField::Kind kind) {
+    for (const ErasedField& candidate : entry.fields) {
+        if (candidate.kind == kind && candidate.name == field) return &candidate;
+    }
+    return nullptr;
+}
+
+int nativeGetComponentFloatField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                 const char* utf8Field, int fieldLength, float* outValue) {
+    if (not registry) return 0;
+    const ComponentRegistryEntry* entry =
+        ComponentRegistry::instance().find(std::string_view(utf8Tag, static_cast<std::size_t>(tagLength)));
+    if (not entry || not entry->tryGetLiveErased) return 0;
+    void* component = entry->tryGetLiveErased(*static_cast<Registry*>(registry), unpackEntity(entity));
+    if (not component) return 0;
+    const ErasedField* field = findErasedField(
+        *entry, std::string_view(utf8Field, static_cast<std::size_t>(fieldLength)), ErasedField::Kind::Float);
+    if (not field) return 0;
+    *outValue = *reinterpret_cast<float*>(static_cast<std::byte*>(component) + field->offset);
+    return 1;
+}
+
+int nativeSetComponentFloatField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                 const char* utf8Field, int fieldLength, float value) {
+    if (not registry) return 0;
+    const ComponentRegistryEntry* entry =
+        ComponentRegistry::instance().find(std::string_view(utf8Tag, static_cast<std::size_t>(tagLength)));
+    if (not entry || not entry->tryGetLiveErased) return 0;
+    void* component = entry->tryGetLiveErased(*static_cast<Registry*>(registry), unpackEntity(entity));
+    if (not component) return 0;
+    const ErasedField* field = findErasedField(
+        *entry, std::string_view(utf8Field, static_cast<std::size_t>(fieldLength)), ErasedField::Kind::Float);
+    if (not field) return 0;
+    *reinterpret_cast<float*>(static_cast<std::byte*>(component) + field->offset) = value;
+    return 1;
+}
+
+int nativeGetComponentStringField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                  const char* utf8Field, int fieldLength, char* outUtf8, int outCapacity) {
+    if (not registry) return 0;
+    const ComponentRegistryEntry* entry =
+        ComponentRegistry::instance().find(std::string_view(utf8Tag, static_cast<std::size_t>(tagLength)));
+    if (not entry || not entry->tryGetLiveErased) return 0;
+    void* component = entry->tryGetLiveErased(*static_cast<Registry*>(registry), unpackEntity(entity));
+    if (not component) return 0;
+    const ErasedField* field = findErasedField(
+        *entry, std::string_view(utf8Field, static_cast<std::size_t>(fieldLength)), ErasedField::Kind::String);
+    if (not field) return 0;
+    const auto& value = *reinterpret_cast<std::string*>(static_cast<std::byte*>(component) + field->offset);
+    std::size_t copyLength = std::min(value.size(), static_cast<std::size_t>(outCapacity - 1));
+    std::memcpy(outUtf8, value.data(), copyLength);
+    outUtf8[copyLength] = '\0';
+    return 1;
+}
+
+int nativeSetComponentStringField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                  const char* utf8Field, int fieldLength, const char* utf8Value, int valueLength) {
+    if (not registry) return 0;
+    const ComponentRegistryEntry* entry =
+        ComponentRegistry::instance().find(std::string_view(utf8Tag, static_cast<std::size_t>(tagLength)));
+    if (not entry || not entry->tryGetLiveErased) return 0;
+    void* component = entry->tryGetLiveErased(*static_cast<Registry*>(registry), unpackEntity(entity));
+    if (not component) return 0;
+    const ErasedField* field = findErasedField(
+        *entry, std::string_view(utf8Field, static_cast<std::size_t>(fieldLength)), ErasedField::Kind::String);
+    if (not field) return 0;
+    *reinterpret_cast<std::string*>(static_cast<std::byte*>(component) + field->offset) =
+        std::string(utf8Value, static_cast<std::size_t>(valueLength));
+    return 1;
 }
 
 int nativeKeyHeld(int key) {
@@ -202,9 +349,36 @@ void ManagedRuntime::ensureStarted() {
         resolveEntryPoint<decltype(mEntryPoints.invokeDestroy)>(loadAssembly, assembly, "InvokeDestroy");
     mEntryPoints.releaseBehavior =
         resolveEntryPoint<decltype(mEntryPoints.releaseBehavior)>(loadAssembly, assembly, "ReleaseBehavior");
+    mEntryPoints.describePropertyCount = resolveEntryPoint<decltype(mEntryPoints.describePropertyCount)>(
+        loadAssembly, assembly, "DescribePropertyCount");
+    mEntryPoints.describePropertyAt =
+        resolveEntryPoint<decltype(mEntryPoints.describePropertyAt)>(loadAssembly, assembly, "DescribePropertyAt");
+    mEntryPoints.setPropertyBool =
+        resolveEntryPoint<decltype(mEntryPoints.setPropertyBool)>(loadAssembly, assembly, "SetPropertyBool");
+    mEntryPoints.setPropertyInt =
+        resolveEntryPoint<decltype(mEntryPoints.setPropertyInt)>(loadAssembly, assembly, "SetPropertyInt");
+    mEntryPoints.setPropertyFloat =
+        resolveEntryPoint<decltype(mEntryPoints.setPropertyFloat)>(loadAssembly, assembly, "SetPropertyFloat");
+    mEntryPoints.setPropertyString =
+        resolveEntryPoint<decltype(mEntryPoints.setPropertyString)>(loadAssembly, assembly, "SetPropertyString");
+    mEntryPoints.setPropertyVector3 =
+        resolveEntryPoint<decltype(mEntryPoints.setPropertyVector3)>(loadAssembly, assembly, "SetPropertyVector3");
+    mEntryPoints.setPropertyEntity =
+        resolveEntryPoint<decltype(mEntryPoints.setPropertyEntity)>(loadAssembly, assembly, "SetPropertyEntity");
 
     mNativeApi.getTransform = &nativeGetTransform;
     mNativeApi.getRigidBody = &nativeGetRigidBody;
+    mNativeApi.getEntity = &nativeGetEntity;
+    mNativeApi.getScriptHandle = &nativeGetScriptHandle;
+    mNativeApi.findEntityByName = &nativeFindEntityByName;
+    mNativeApi.findEntityById = &nativeFindEntityById;
+    mNativeApi.getEntityId = &nativeGetEntityId;
+    mNativeApi.findEntitiesByTag = &nativeFindEntitiesByTag;
+    mNativeApi.getComponentByTag = &nativeGetComponentByTag;
+    mNativeApi.getComponentFloatField = &nativeGetComponentFloatField;
+    mNativeApi.setComponentFloatField = &nativeSetComponentFloatField;
+    mNativeApi.getComponentStringField = &nativeGetComponentStringField;
+    mNativeApi.setComponentStringField = &nativeSetComponentStringField;
     mNativeApi.inputKeyHeld = &nativeKeyHeld;
     mNativeApi.inputKeyPressed = &nativeKeyPressed;
     mNativeApi.inputKeyReleased = &nativeKeyReleased;

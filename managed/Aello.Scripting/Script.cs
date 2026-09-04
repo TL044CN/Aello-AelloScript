@@ -1,3 +1,5 @@
+using Aello.Internal;
+
 namespace Aello;
 
 /// <summary>
@@ -11,6 +13,9 @@ public abstract class Script
 
     /// <summary>Seconds the script system has been running this play session.</summary>
     public float Time { get; internal set; }
+
+    /// <summary>Looks up other entities in the same world by id, name, or tag. See <see cref="Aello.Query"/>.</summary>
+    protected Query Query => new Query(Entity.Registry);
 
     /// <summary>Called once, before the first <see cref="OnUpdate"/>.</summary>
     protected virtual void OnCreate() { }
