@@ -31,9 +31,12 @@ public static class Input
     }
 }
 
+//! @ingroup csharp_api
 /// <summary>GLFW key codes, mirroring AelloScript's native BuiltinBehaviors.cpp.</summary>
-public static class Key
+public sealed class Key
 {
+    private Key() { }
+
     /// <summary>The Space bar.</summary>
     public const int Space = 32;
 

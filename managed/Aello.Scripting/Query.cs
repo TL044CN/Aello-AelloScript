@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using Aello.Internal;
 
 namespace Aello;
@@ -40,12 +39,7 @@ public readonly unsafe struct Query
     /// <returns>The matching entity, or null if no entity currently has that name.</returns>
     public Entity? ByName(string name)
     {
-        byte[] utf8 = Encoding.UTF8.GetBytes(name);
-        ulong packed;
-        fixed (byte* p = utf8)
-        {
-            packed = Bridge.Api.FindEntityByName(mRegistry.ToPointer(), p, utf8.Length);
-        }
+        ulong packed = Utf8Marshal.FindEntityByName(mRegistry, name);
         return packed == Aello.Entity.InvalidPacked ? null : new Entity(packed, mRegistry);
     }
 
@@ -58,13 +52,8 @@ public readonly unsafe struct Query
     /// <returns>Every matching entity, in no particular order; empty if none currently have that tag.</returns>
     public List<Entity> ByTag(string tag)
     {
-        byte[] utf8 = Encoding.UTF8.GetBytes(tag);
         ulong* handles = stackalloc ulong[ceMaxTagMatches];
-        int count;
-        fixed (byte* p = utf8)
-        {
-            count = Bridge.Api.FindEntitiesByTag(mRegistry.ToPointer(), p, utf8.Length, handles, ceMaxTagMatches);
-        }
+        int count = Utf8Marshal.FindEntitiesByTag(mRegistry, tag, handles, ceMaxTagMatches);
 
         int written = Math.Min(count, ceMaxTagMatches);
         var result = new List<Entity>(written);
