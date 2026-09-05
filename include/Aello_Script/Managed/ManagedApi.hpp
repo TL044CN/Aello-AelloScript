@@ -177,6 +177,20 @@ struct NativeApi {
     void (*inputMousePosition)(float outXy[2]);
     /// @brief level: 0 trace, 1 debug, 2 info, 3 warning, 4 error, 5 critical
     void (*log)(int level, const char* utf8, int length);
+    /// @brief Play a clip once through Aello::Audio (utf8Clip is its AssetId/
+    ///        path, not null terminated); a safe no-op if audio is unavailable
+    void (*audioPlayOneShot)(const char* utf8Clip, int length, float volume);
+    /// @brief Start looping a clip through Aello::Audio
+    /// @return A voice handle for the audio*Voice() calls below, or 0 on failure
+    uint64_t (*audioPlayLooping)(const char* utf8Clip, int length, float volume);
+    /// @brief Stop and discard a looping voice from audioPlayLooping()
+    void (*audioStopVoice)(uint64_t voice);
+    void (*audioPauseVoice)(uint64_t voice);
+    void (*audioResumeVoice)(uint64_t voice);
+    void (*audioSetVoiceVolume)(uint64_t voice, float volume);
+    /// @brief Fill outBins (numBins, 2-128) with the current audio spectrum
+    /// @return The number of bins written (0 if unavailable)
+    int (*audioSpectrum)(float* outBins, int numBins);
 };
 
 /// @brief The managed entry points, all [UnmanagedCallersOnly] on the C# side,

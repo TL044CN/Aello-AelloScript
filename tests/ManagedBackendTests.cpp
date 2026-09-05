@@ -407,6 +407,24 @@ int main() {
 
     vector3FieldSystem.shutdown();
 
+    // Aello.Audio API surface: with no audio device bound in the test harness
+    // every call is a safe no-op, so this only asserts the managed<->native
+    // audio entry points are wired and nothing throws (see AudioProbeScript.cs).
+    Registry audioRegistry;
+    Entity audioProbe = audioRegistry.create();
+    audioRegistry.emplace<Transform>(audioProbe, Transform{});
+    audioRegistry.emplace<ScriptComponent>(audioProbe, ScriptComponent{{}, "AudioProbeScript"});
+
+    ScriptSystem audioSystem(audioRegistry, backend, Input::instance());
+    audioSystem.onWorldLoaded();
+
+    const Transform& audioProbeTransform = audioRegistry.get<Transform>(audioProbe);
+    check(audioProbeTransform.position.x == 1.0f, "every Aello.Audio call completes without throwing");
+    check(audioProbeTransform.position.y == 1.0f, "an unstarted looping voice reports IsValid == false");
+    check(audioProbeTransform.position.z == 1.0f, "Audio.Spectrum(16) returns 16 values");
+
+    audioSystem.shutdown();
+
     // Reload regression: rebuilding a script project at the same assembly path
     // must be read fresh, not served from a stale already-loaded assembly (the
     // collectible AssemblyLoadContext fix in Bridge.cs). Uses its own scratch

@@ -10,6 +10,7 @@
  */
 #include "Aello_Script/ScriptContext.hpp"
 
+#include <Aello/Core/Audio.hpp>
 #include <Aello/Core/Exceptions.hpp>
 #include <Aello/ECS/Registry.hpp>
 #include <Aello/ECS/Transform.hpp>
@@ -31,6 +32,10 @@ Registry& ScriptContext::registry() const {
 
 Input& ScriptContext::input() const {
     return mInput;
+}
+
+Audio& ScriptContext::audio() const {
+    return Aello::Audio::instance();
 }
 
 float ScriptContext::deltaTime() const {

@@ -14,5 +14,7 @@
  * resolves them to C# `Script` subclasses running in an embedded CoreCLR host,
  * behind the same `IScriptBackend` interface.
  *
- * See @subpage aello_script_guide_csharp_page for how to write a script in C#.
+ * The C# gameplay scripting API (`Aello.Scripting.dll`) and its "writing a
+ * script" guide are documented as their own Doxygen set; see the
+ * documentation index.
  */

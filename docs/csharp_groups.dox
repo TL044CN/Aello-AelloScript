@@ -1,0 +1,26 @@
+/**
+ * @file csharp_groups.dox
+ * @brief Doxygen group definitions for the C# scripting SDK's own doc set
+ * @author Shodan
+ * @date 2026-09-05
+ */
+
+/**
+ * @defgroup csharp_api C# Scripting API
+ * @brief Every public type in the Aello.Scripting C# SDK, the API a game
+ *        script is written against. Documented as its own Doxygen set so its
+ *        `Aello.*` classes never merge onto the identically named C++ `Aello::`
+ *        classes.
+ */
+
+/**
+ * @defgroup csharp_entity_components Entity Components
+ * @ingroup csharp_api
+ * @brief C# Ref wrapper types over native ECS components.
+ */
+
+/**
+ * @defgroup csharp_entity_systems Entity Systems
+ * @ingroup csharp_api
+ * @brief C# types that drive script and entity behavior.
+ */

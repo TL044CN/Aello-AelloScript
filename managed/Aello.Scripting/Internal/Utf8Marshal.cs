@@ -38,4 +38,24 @@ internal static unsafe class Utf8Marshal
             return Bridge.Api.FindEntitiesByTag(registry.ToPointer(), p, utf8.Length, handles, capacity);
         }
     }
+
+    /// <summary>Plays a clip once; see <see cref="Bridge.Api"/>'s <c>AudioPlayOneShot</c>.</summary>
+    public static void AudioPlayOneShot(string clip, float volume)
+    {
+        byte[] utf8 = Encoding.UTF8.GetBytes(clip);
+        fixed (byte* p = utf8)
+        {
+            Bridge.Api.AudioPlayOneShot(p, utf8.Length, volume);
+        }
+    }
+
+    /// <summary>Starts a looping clip; see <see cref="Bridge.Api"/>'s <c>AudioPlayLooping</c>.</summary>
+    public static ulong AudioPlayLooping(string clip, float volume)
+    {
+        byte[] utf8 = Encoding.UTF8.GetBytes(clip);
+        fixed (byte* p = utf8)
+        {
+            return Bridge.Api.AudioPlayLooping(p, utf8.Length, volume);
+        }
+    }
 }

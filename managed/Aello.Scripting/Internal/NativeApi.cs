@@ -144,4 +144,25 @@ public unsafe struct NativeApi
     public delegate* unmanaged<int, int> InputKeyReleased;
     public delegate* unmanaged<float*, void> InputMousePosition;
     public delegate* unmanaged<int, byte*, int, void> Log;
+
+    /// <summary>Play a clip once through the engine's AudioSystem (UTF-8 clip id + length, then volume).</summary>
+    public delegate* unmanaged<byte*, int, float, void> AudioPlayOneShot;
+
+    /// <summary>Start looping a clip; returns a voice handle (0 on failure) for the Audio*Voice pointers.</summary>
+    public delegate* unmanaged<byte*, int, float, ulong> AudioPlayLooping;
+
+    /// <summary>Stop and discard a looping voice from <see cref="AudioPlayLooping"/>.</summary>
+    public delegate* unmanaged<ulong, void> AudioStopVoice;
+
+    /// <summary>Pause a looping voice in place.</summary>
+    public delegate* unmanaged<ulong, void> AudioPauseVoice;
+
+    /// <summary>Resume a voice paused with <see cref="AudioPauseVoice"/>.</summary>
+    public delegate* unmanaged<ulong, void> AudioResumeVoice;
+
+    /// <summary>Change a looping voice's volume live.</summary>
+    public delegate* unmanaged<ulong, float, void> AudioSetVoiceVolume;
+
+    /// <summary>Fill a caller-owned buffer (numBins, 2-128) with the current spectrum; returns bins written.</summary>
+    public delegate* unmanaged<float*, int, int> AudioSpectrum;
 }

@@ -23,12 +23,14 @@ include(CMakePackageConfigHelpers)
 
 include(CMakeFiles/doxygen.cmake)
 
+# The C# SDK under managed/Aello.Scripting/ and the C# scripting guide are NOT
+# listed here: they are documented as their own Doxygen set (see
+# CMakeFiles/doxygen.cmake / Doxyfile.csharp.in) so the SDK's Aello.* classes
+# don't merge onto the identically named C++ Aello:: ones.
 add_doxygen_input(
     "${CMAKE_CURRENT_SOURCE_DIR}/include/Aello_Script/"
     "${CMAKE_CURRENT_SOURCE_DIR}/source/"
-    "${CMAKE_CURRENT_SOURCE_DIR}/managed/Aello.Scripting/"
     "${CMAKE_CURRENT_SOURCE_DIR}/docs/mainpage.dox"
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/guide_scripting_csharp.dox"
 )
 
 # When add_subdirectory()'d after AelloEngine/AelloPhysics (as the combined

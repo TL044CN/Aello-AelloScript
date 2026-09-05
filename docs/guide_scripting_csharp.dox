@@ -139,6 +139,23 @@
  * and `MousePosition`. Key codes are raw GLFW values; `Aello.Key` names the common
  * ones (`Key.W`, `Key.Space`, `Key.Left`, and so on).
  *
+ * @section aello_script_guide_csharp_page_audio Audio
+ * `Aello.Audio` plays sound clips through the engine's audio system. A clip is
+ * named by its AssetId or path (`"sound.footstep"`), resolved against the open
+ * project's `audio/` directory.
+ * @code{.cs}
+ * Audio.PlayOneShot("sound.jump");                 // fire-and-forget
+ * AudioVoice music = Audio.PlayLooping("sound.theme", 0.6f);
+ * // ... later ...
+ * music.SetVolume(0.3f);
+ * music.Stop();
+ * float[] bins = Audio.Spectrum(64);               // music-reactive effects
+ * @endcode
+ * An entity can also carry an `Audio` component (clip, volume, loop,
+ * playOnStart): `AudioComponentSystem` starts every playOnStart clip when the
+ * world begins and stops its looping voices on Stop. Every call is a safe
+ * no-op when no audio device is available.
+ *
  * @section aello_script_guide_csharp_page_log Logging
  * `Aello.Log` writes to the engine log under the "Script" category, at five
  * levels: `Trace`, `Debug`, `Info`, `Warn`, `Error`.

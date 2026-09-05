@@ -12,6 +12,7 @@
 
 #include "Aello_Script/Managed/ManagedScriptHandleComponent.hpp"
 
+#include <Aello/Core/Audio.hpp>
 #include <Aello/Core/Exceptions.hpp>
 #include <Aello/Core/Input.hpp>
 #include <Aello/Core/Logger.hpp>
@@ -359,6 +360,33 @@ void nativeLog(int level, const char* utf8, int length) {
     Logger::log(logLevel, "Script", std::string_view(utf8, static_cast<size_t>(length)));
 }
 
+void nativeAudioPlayOneShot(const char* utf8Clip, int length, float volume) {
+    Aello::Audio::instance().playOneShot(std::string_view(utf8Clip, static_cast<size_t>(length)), volume);
+}
+uint64_t nativeAudioPlayLooping(const char* utf8Clip, int length, float volume) {
+    return Aello::Audio::instance().playLooping(std::string_view(utf8Clip, static_cast<size_t>(length)), volume);
+}
+void nativeAudioStopVoice(uint64_t voice) {
+    Aello::Audio::instance().stop(voice);
+}
+void nativeAudioPauseVoice(uint64_t voice) {
+    Aello::Audio::instance().pause(voice);
+}
+void nativeAudioResumeVoice(uint64_t voice) {
+    Aello::Audio::instance().resume(voice);
+}
+void nativeAudioSetVoiceVolume(uint64_t voice, float volume) {
+    Aello::Audio::instance().setVolume(voice, volume);
+}
+int nativeAudioSpectrum(float* outBins, int numBins) {
+    if (numBins <= 0) return 0;
+    std::vector<float> bins = Aello::Audio::instance().spectrum(static_cast<size_t>(numBins));
+    int written = std::min(numBins, static_cast<int>(bins.size()));
+    for (int i = 0; i < written; ++i)
+        outBins[i] = bins[static_cast<size_t>(i)];
+    return written;
+}
+
 // --- hostfxr loading ----------------------------------------------------------
 
 struct HostFxr {
@@ -513,6 +541,13 @@ void ManagedRuntime::ensureStarted() {
     mNativeApi.inputKeyReleased = &nativeKeyReleased;
     mNativeApi.inputMousePosition = &nativeMousePosition;
     mNativeApi.log = &nativeLog;
+    mNativeApi.audioPlayOneShot = &nativeAudioPlayOneShot;
+    mNativeApi.audioPlayLooping = &nativeAudioPlayLooping;
+    mNativeApi.audioStopVoice = &nativeAudioStopVoice;
+    mNativeApi.audioPauseVoice = &nativeAudioPauseVoice;
+    mNativeApi.audioResumeVoice = &nativeAudioResumeVoice;
+    mNativeApi.audioSetVoiceVolume = &nativeAudioSetVoiceVolume;
+    mNativeApi.audioSpectrum = &nativeAudioSpectrum;
     mEntryPoints.initialize(&mNativeApi);
 
     mStarted = true;

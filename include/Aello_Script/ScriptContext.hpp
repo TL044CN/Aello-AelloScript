@@ -24,6 +24,7 @@ namespace Aello {
 using Registry = ECS::Registry;
 using Transform = ECS::Transform;
 class Input;
+class Audio;
 } // namespace Aello
 
 namespace Aello::Physics {
@@ -65,6 +66,10 @@ public:
     /// @brief The polled keyboard/mouse state
     /// @return The Input singleton
     Input& input() const;
+
+    /// @brief The audio facade, for playing sound clips by AssetId/path
+    /// @return The Audio singleton
+    Audio& audio() const;
 
     /// @brief Seconds since the last update
     /// @return The delta time
