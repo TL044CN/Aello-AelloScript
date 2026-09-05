@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using System.Numerics;
 
 namespace Aello.Internal;
 
@@ -86,6 +87,74 @@ public static unsafe class ComponentFieldAccess
         {
             ok = Bridge.Api.SetComponentStringField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
                                                      fieldPtr, fieldUtf8.Length, valuePtr, valueUtf8.Length);
+        }
+        if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
+    }
+
+    /// <summary>Reads a glm::quat-kind reflected field (e.g. Transform's own orientation) in one native call.</summary>
+    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
+    public static unsafe Quaternion GetQuaternion(Entity entity, string tag, string field)
+    {
+        byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
+        byte[] fieldUtf8 = Encoding.UTF8.GetBytes(field);
+        float x, y, z, w;
+        int ok;
+        fixed (byte* tagPtr = tagUtf8)
+        fixed (byte* fieldPtr = fieldUtf8)
+        {
+            ok = Bridge.Api.GetComponentQuatField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+                                                  fieldPtr, fieldUtf8.Length, &x, &y, &z, &w);
+        }
+        if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to read");
+        return new Quaternion(x, y, z, w);
+    }
+
+    /// <summary>Writes a glm::quat-kind reflected field in one native call.</summary>
+    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
+    public static unsafe void SetQuaternion(Entity entity, string tag, string field, Quaternion value)
+    {
+        byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
+        byte[] fieldUtf8 = Encoding.UTF8.GetBytes(field);
+        int ok;
+        fixed (byte* tagPtr = tagUtf8)
+        fixed (byte* fieldPtr = fieldUtf8)
+        {
+            ok = Bridge.Api.SetComponentQuatField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+                                                  fieldPtr, fieldUtf8.Length, value.X, value.Y, value.Z, value.W);
+        }
+        if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
+    }
+
+    /// <summary>Reads a glm::vec3-kind reflected field in one native call.</summary>
+    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
+    public static unsafe Vector3 GetVector3(Entity entity, string tag, string field)
+    {
+        byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
+        byte[] fieldUtf8 = Encoding.UTF8.GetBytes(field);
+        float x, y, z;
+        int ok;
+        fixed (byte* tagPtr = tagUtf8)
+        fixed (byte* fieldPtr = fieldUtf8)
+        {
+            ok = Bridge.Api.GetComponentVector3Field(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+                                                     fieldPtr, fieldUtf8.Length, &x, &y, &z);
+        }
+        if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to read");
+        return new Vector3(x, y, z);
+    }
+
+    /// <summary>Writes a glm::vec3-kind reflected field in one native call.</summary>
+    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
+    public static unsafe void SetVector3(Entity entity, string tag, string field, Vector3 value)
+    {
+        byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
+        byte[] fieldUtf8 = Encoding.UTF8.GetBytes(field);
+        int ok;
+        fixed (byte* tagPtr = tagUtf8)
+        fixed (byte* fieldPtr = fieldUtf8)
+        {
+            ok = Bridge.Api.SetComponentVector3Field(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+                                                     fieldPtr, fieldUtf8.Length, value.X, value.Y, value.Z);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
     }

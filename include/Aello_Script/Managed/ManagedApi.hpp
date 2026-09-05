@@ -111,6 +111,27 @@ struct NativeApi {
     ///         that name, 0 otherwise
     int (*setComponentStringField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
                                    const char* utf8Field, int fieldLength, const char* utf8Value, int valueLength);
+    /// @brief Read a reflected glm::vec3-kind field of any registered
+    ///        component, by component tag + field name (see
+    ///        getComponentFloatField for the general idea)
+    /// @return 1 and writes outX/outY/outZ if the entity has that component
+    ///         and it has a Vec3 field of that name, 0 otherwise
+    int (*getComponentVector3Field)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                    const char* utf8Field, int fieldLength, float* outX, float* outY, float* outZ);
+    /// @return 1 if the entity has that component and it has a Vec3 field of
+    ///         that name, 0 otherwise
+    int (*setComponentVector3Field)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                    const char* utf8Field, int fieldLength, float x, float y, float z);
+    /// @brief As getComponentVector3Field, for a glm::quat-kind field
+    /// @return 1 and writes outX/outY/outZ/outW if the entity has that
+    ///         component and it has a Quat field of that name, 0 otherwise
+    int (*getComponentQuatField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                 const char* utf8Field, int fieldLength, float* outX, float* outY, float* outZ,
+                                 float* outW);
+    /// @return 1 if the entity has that component and it has a Quat field of
+    ///         that name, 0 otherwise
+    int (*setComponentQuatField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                 const char* utf8Field, int fieldLength, float x, float y, float z, float w);
     /// @brief 1 if held, 0 otherwise (int, not bool, for a stable managed ABI)
     int (*inputKeyHeld)(int key);
     int (*inputKeyPressed)(int key);

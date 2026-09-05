@@ -50,4 +50,18 @@ public readonly ref struct TransformRef : INativeComponentRef<TransformRef>
         get => _ptr->Scale;
         set => _ptr->Scale = value;
     }
+
+    /// <summary>
+    /// The entity's local -Z axis in world space (the engine's own forward
+    /// convention; matches ICamera::getForward(), so a camera entity's
+    /// Forward always points the way it's actually looking, mouse-look
+    /// included).
+    /// </summary>
+    public unsafe Vector3 Forward => Vector3.Transform(-Vector3.UnitZ, Rotation);
+
+    /// <summary>The entity's local +X axis in world space.</summary>
+    public unsafe Vector3 Right => Vector3.Transform(Vector3.UnitX, Rotation);
+
+    /// <summary>The entity's local +Y axis in world space.</summary>
+    public unsafe Vector3 Up => Vector3.Transform(Vector3.UnitY, Rotation);
 }

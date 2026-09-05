@@ -80,6 +80,26 @@ public unsafe struct NativeApi
     /// <summary>Writes a reflected string field of any registered component. Returns 1 if found, 0 otherwise.</summary>
     public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, byte*, int, int> SetComponentStringField;
 
+    /// <summary>
+    /// Reads a reflected glm::vec3-kind field of any registered component, by
+    /// component tag + field name. Returns 1 and writes the value if found, 0 otherwise.
+    /// </summary>
+    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float*, float*, float*, int> GetComponentVector3Field;
+
+    /// <summary>Writes a reflected Vec3 field of any registered component. Returns 1 if found, 0 otherwise.</summary>
+    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float, float, float, int> SetComponentVector3Field;
+
+    /// <summary>
+    /// Reads a reflected glm::quat-kind field of any registered component, by
+    /// component tag + field name. Returns 1 and writes the value if found, 0 otherwise.
+    /// </summary>
+    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float*, float*, float*, float*, int>
+        GetComponentQuatField;
+
+    /// <summary>Writes a reflected Quat field of any registered component. Returns 1 if found, 0 otherwise.</summary>
+    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float, float, float, float, int>
+        SetComponentQuatField;
+
     public delegate* unmanaged<int, int> InputKeyHeld;
     public delegate* unmanaged<int, int> InputKeyPressed;
     public delegate* unmanaged<int, int> InputKeyReleased;

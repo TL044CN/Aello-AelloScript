@@ -27,6 +27,8 @@
 #include <Aello/ECS/Registry.hpp>
 #include <Aello/ECS/TagComponent.hpp>
 #include <Aello/ECS/Transform.hpp>
+#include <Aello/Renderer/CameraComponents.hpp>
+#include <Aello/Renderer/LightComponents.hpp>
 #include <Aello/Resource/ResourceManager.hpp>
 
 #include <Aello_Physics/Components/RigidBody.hpp>
@@ -345,6 +347,65 @@ int main() {
           "GetComponent<OrbitCameraControllerRef>() on a never-assigned Entity reports IsValid == false");
 
     nullEntitySystem.shutdown();
+
+    // TransformRef.Forward/Right/Up: verify they're mutually orthonormal and
+    // match the engine's own camera convention (ICamera::getForward(), local
+    // -Z), the basis camera-relative movement scripts depend on (see
+    // TransformDirectionsProbeScript.cs).
+    Registry directionsRegistry;
+
+    Entity directionsCamera = directionsRegistry.create();
+    directionsRegistry.emplace<Transform>(directionsCamera, Transform{});
+    OrbitCameraControllerComponent directionsCameraComponent;
+    directionsCameraComponent.distance = 5.0f;
+    directionsRegistry.emplace<OrbitCameraControllerComponent>(directionsCamera, directionsCameraComponent);
+    Id directionsCameraId = generateId();
+    directionsRegistry.emplace<EntityIdComponent>(directionsCamera, directionsCameraId);
+
+    Entity directionsProbe = directionsRegistry.create();
+    directionsRegistry.emplace<Transform>(directionsProbe, Transform{});
+    ScriptComponent directionsProbeComponent;
+    directionsProbeComponent.script = "TransformDirectionsProbeScript";
+    directionsProbeComponent.properties = {
+        ScriptProperty{"mCamera", ScriptPropertyType::EntityRef, std::to_string(directionsCameraId)},
+    };
+    directionsRegistry.emplace<ScriptComponent>(directionsProbe, directionsProbeComponent);
+
+    CameraControllerSystem directionsCameraSystem(directionsRegistry, Input::instance());
+    ScriptSystem directionsScriptSystem(directionsRegistry, backend, Input::instance());
+    directionsCameraSystem.update(0.016f);
+    directionsScriptSystem.onWorldLoaded();
+
+    const Transform& directionsProbeTransform = directionsRegistry.get<Transform>(directionsProbe);
+    check(directionsProbeTransform.position.x == 1.0f, "TransformRef.Forward/Right/Up are mutually orthonormal");
+    check(directionsProbeTransform.position.y == 1.0f,
+          "TransformRef.Forward on a camera entity points toward what it's actually looking at");
+
+    directionsScriptSystem.shutdown();
+
+    // ComponentFieldAccess.GetVector3/SetVector3 against a real glm::vec3-kind
+    // reflected field (PointLightComponent.color), and PerspectiveCameraRef no
+    // longer throwing for FieldOfView/Position/Rotation; a reported live
+    // crash spam traced to it looking for nonexistent "position"/"rotation"
+    // fields on the camera component itself (see ComponentFieldVector3ProbeScript.cs).
+    Registry vector3FieldRegistry;
+    Entity vector3FieldProbe = vector3FieldRegistry.create();
+    vector3FieldRegistry.emplace<Transform>(vector3FieldProbe, Transform{});
+    vector3FieldRegistry.emplace<PointLightComponent>(vector3FieldProbe, PointLightComponent{});
+    vector3FieldRegistry.emplace<PerspectiveCameraComponent>(vector3FieldProbe, PerspectiveCameraComponent{});
+    vector3FieldRegistry.emplace<ScriptComponent>(vector3FieldProbe,
+                                                  ScriptComponent{{}, "ComponentFieldVector3ProbeScript"});
+
+    ScriptSystem vector3FieldSystem(vector3FieldRegistry, backend, Input::instance());
+    vector3FieldSystem.onWorldLoaded();
+
+    const Transform& vector3FieldTransform = vector3FieldRegistry.get<Transform>(vector3FieldProbe);
+    check(vector3FieldTransform.position.x == 1.0f,
+          "ComponentFieldAccess.GetVector3/SetVector3 round-trip a real Vec3-kind reflected field");
+    check(vector3FieldTransform.position.y == 1.0f,
+          "PerspectiveCameraRef.FieldOfView/Position/Rotation no longer throw");
+
+    vector3FieldSystem.shutdown();
 
     // Reload regression: rebuilding a script project at the same assembly path
     // must be read fresh, not served from a stale already-loaded assembly (the

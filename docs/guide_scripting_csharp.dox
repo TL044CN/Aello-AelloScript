@@ -53,6 +53,12 @@
  * @section aello_script_guide_csharp_page_entity Entity and components
  * `Entity.Transform` returns a `TransformRef`: a live view over the entity's
  * position, rotation, and scale, readable and writable directly.
+ * `Forward`/`Right`/`Up` derive the entity's local -Z/+X/+Y axes in world
+ * space from its current rotation (read-only, computed on access, not stored
+ * fields); on a camera entity these always reflect wherever its controller's
+ * mouse-look/orbit has it actually facing right now. A common pattern:
+ * flatten a camera's `Forward`/`Right` onto the XZ plane to drive another
+ * entity's WASD movement relative to the camera, ignoring its pitch.
  * `Entity.GetComponent<T>()` returns a live view of any other native
  * component type the SDK exposes a Ref for; today `RigidBodyRef` (just its
  * linear `Velocity`), `OrbitCameraControllerRef`/`ThirdPersonCameraControllerRef`
