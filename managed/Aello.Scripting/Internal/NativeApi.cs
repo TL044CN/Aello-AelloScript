@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 
 namespace Aello.Internal;
 
+//! @ingroup csharp_api
 /// <summary>
 /// Mirror of the native <c>Aello::Script::NativeApi</c> struct: a table of
 /// engine function pointers handed to managed code once, at <see cref="Bridge.Initialize"/>.
@@ -99,6 +100,44 @@ public unsafe struct NativeApi
     /// <summary>Writes a reflected Quat field of any registered component. Returns 1 if found, 0 otherwise.</summary>
     public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float, float, float, float, int>
         SetComponentQuatField;
+
+    /// <summary>
+    /// Reads a reflected bool field of any registered component, by component
+    /// tag + field name. Returns 1 and writes the value (0 or 1) if found, 0 otherwise.
+    /// </summary>
+    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, int*, int> GetComponentBoolField;
+
+    /// <summary>Writes a reflected bool field of any registered component. Returns 1 if found, 0 otherwise.</summary>
+    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, int, int> SetComponentBoolField;
+
+    /// <summary>
+    /// Reads a reflected int field of any registered component, by component
+    /// tag + field name. Returns 1 and writes the value if found, 0 otherwise.
+    /// </summary>
+    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, int*, int> GetComponentIntField;
+
+    /// <summary>Writes a reflected int field of any registered component. Returns 1 if found, 0 otherwise.</summary>
+    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, int, int> SetComponentIntField;
+
+    /// <summary>
+    /// Reads a reflected glm::vec2-kind field of any registered component, by
+    /// component tag + field name. Returns 1 and writes the value if found, 0 otherwise.
+    /// </summary>
+    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float*, float*, int> GetComponentVector2Field;
+
+    /// <summary>Writes a reflected Vec2 field of any registered component. Returns 1 if found, 0 otherwise.</summary>
+    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float, float, int> SetComponentVector2Field;
+
+    /// <summary>
+    /// Reads a reflected glm::vec4-kind field of any registered component, by
+    /// component tag + field name. Returns 1 and writes the value if found, 0 otherwise.
+    /// </summary>
+    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float*, float*, float*, float*, int>
+        GetComponentVector4Field;
+
+    /// <summary>Writes a reflected Vec4 field of any registered component. Returns 1 if found, 0 otherwise.</summary>
+    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float, float, float, float, int>
+        SetComponentVector4Field;
 
     public delegate* unmanaged<int, int> InputKeyHeld;
     public delegate* unmanaged<int, int> InputKeyPressed;

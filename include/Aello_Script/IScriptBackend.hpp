@@ -23,6 +23,7 @@ class IScriptBehavior;
 ///          classes). A managed backend hosting CoreCLR can be added behind this
 ///          interface with no change to ScriptSystem, ScriptComponent or the
 ///          editor wiring.
+/// @ingroup cpp_api
 class IScriptBackend {
 public:
     virtual ~IScriptBackend() = default;

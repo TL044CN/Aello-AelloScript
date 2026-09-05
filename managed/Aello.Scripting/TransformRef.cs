@@ -4,6 +4,7 @@ using Aello.Internal;
 
 namespace Aello;
 
+//! @ingroup csharp_entity_components
 /// <summary>
 /// A live view over a native <c>Aello::Transform</c> (position vec3, orientation
 /// quat, scale vec3; 40 bytes, glm layout). A <c>ref struct</c> so it can't

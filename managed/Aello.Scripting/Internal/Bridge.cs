@@ -14,6 +14,7 @@ using System.Text;
 
 namespace Aello.Internal;
 
+//! @ingroup csharp_api
 /// <summary>
 /// The native&lt;-&gt;managed dispatch surface. Every entry point is
 /// <see cref="UnmanagedCallersOnlyAttribute"/> and resolved by the C++ host via

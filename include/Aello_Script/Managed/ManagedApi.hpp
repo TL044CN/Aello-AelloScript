@@ -13,8 +13,12 @@
 
 #include <cstdint>
 
-namespace Aello {
+namespace Aello::ECS {
 struct Transform;
+} // namespace Aello::ECS
+
+namespace Aello {
+using Transform = ECS::Transform;
 }
 
 namespace Aello::Script {
@@ -32,6 +36,7 @@ constexpr uint64_t packEntity(uint32_t index, uint32_t generation) {
 ///          for the duration of the managed hook call it was fetched in - a
 ///          Registry mutation can move component storage. The managed side must
 ///          re-fetch, never cache.
+/// @ingroup cpp_api
 struct NativeApi {
     /// @brief The entity's Transform, or null
     Aello::Transform* (*getTransform)(void* registry, uint64_t entity);
@@ -132,6 +137,39 @@ struct NativeApi {
     ///         that name, 0 otherwise
     int (*setComponentQuatField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
                                  const char* utf8Field, int fieldLength, float x, float y, float z, float w);
+    /// @brief Read a reflected bool-kind field of any registered component, by
+    ///        component tag + field name (see getComponentFloatField)
+    /// @return 1 and writes outValue (0 or 1) if found, 0 otherwise
+    int (*getComponentBoolField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                 const char* utf8Field, int fieldLength, int* outValue);
+    /// @return 1 if found, 0 otherwise
+    int (*setComponentBoolField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                 const char* utf8Field, int fieldLength, int value);
+    /// @brief Read a reflected int-kind field of any registered component, by
+    ///        component tag + field name (see getComponentFloatField)
+    /// @return 1 and writes outValue if found, 0 otherwise
+    int (*getComponentIntField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                const char* utf8Field, int fieldLength, int* outValue);
+    /// @return 1 if found, 0 otherwise
+    int (*setComponentIntField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                const char* utf8Field, int fieldLength, int value);
+    /// @brief Read a reflected glm::vec2-kind field of any registered
+    ///        component, by component tag + field name (see getComponentFloatField)
+    /// @return 1 and writes outX/outY if found, 0 otherwise
+    int (*getComponentVector2Field)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                    const char* utf8Field, int fieldLength, float* outX, float* outY);
+    /// @return 1 if found, 0 otherwise
+    int (*setComponentVector2Field)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                    const char* utf8Field, int fieldLength, float x, float y);
+    /// @brief Read a reflected glm::vec4-kind field of any registered
+    ///        component, by component tag + field name (see getComponentFloatField)
+    /// @return 1 and writes outX/outY/outZ/outW if found, 0 otherwise
+    int (*getComponentVector4Field)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                    const char* utf8Field, int fieldLength, float* outX, float* outY, float* outZ,
+                                    float* outW);
+    /// @return 1 if found, 0 otherwise
+    int (*setComponentVector4Field)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                    const char* utf8Field, int fieldLength, float x, float y, float z, float w);
     /// @brief 1 if held, 0 otherwise (int, not bool, for a stable managed ABI)
     int (*inputKeyHeld)(int key);
     int (*inputKeyPressed)(int key);
@@ -143,6 +181,7 @@ struct NativeApi {
 
 /// @brief The managed entry points, all [UnmanagedCallersOnly] on the C# side,
 ///        resolved with UNMANAGEDCALLERSONLY_METHOD
+/// @ingroup cpp_api
 struct ManagedEntryPoints {
     void (*initialize)(const NativeApi* api);
     /// @return the number of Script subclasses found, or -1 on failure

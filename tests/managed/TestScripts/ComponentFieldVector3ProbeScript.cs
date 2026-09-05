@@ -7,10 +7,9 @@ namespace TestScripts;
 /// <summary>
 /// Verifies ComponentFieldAccess.GetVector3/SetVector3 round-trip a real
 /// glm::vec3-kind reflected field (PointLightComponent.color) through the
-/// actual native Vector3 field entry points, and that PerspectiveCameraRef no
-/// longer throws for FieldOfView/Position/Rotation; a reported live crash
-/// spam traced to it looking for nonexistent "position"/"rotation" fields on
-/// the camera component itself (they live on the entity's own Transform instead).
+/// actual native Vector3 field entry points, and that the AelloMetagen-
+/// generated PerspectiveCameraRef reads/writes its real reflected field
+/// (FovYDegrees) without throwing.
 /// </summary>
 public class ComponentFieldVector3ProbeScript : Script
 {
@@ -28,11 +27,8 @@ public class ComponentFieldVector3ProbeScript : Script
         bool cameraNoLongerThrows = false;
         if (camera.IsValid)
         {
-            camera.FieldOfView = 75.0f;
-            float fov = camera.FieldOfView;
-            var position = camera.Position;
-            camera.Rotation = camera.Rotation;
-            cameraNoLongerThrows = fov == 75.0f && position == transform.Position;
+            camera.FovYDegrees = 75.0f;
+            cameraNoLongerThrows = camera.FovYDegrees == 75.0f;
         }
 
         transform.Position = new Vector3(colorRoundTrips ? 1f : 0f, cameraNoLongerThrows ? 1f : 0f, 0f);

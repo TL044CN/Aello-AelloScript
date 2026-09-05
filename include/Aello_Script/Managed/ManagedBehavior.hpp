@@ -21,6 +21,7 @@ namespace Aello::Script {
 ///          created lazily in onCreate() (that hook has the registry + entity via
 ///          its ScriptContext); every subsequent hook marshals through
 ///          ManagedRuntime's entry points.
+/// @ingroup cpp_api
 class ManagedBehavior final : public IScriptBehavior {
 private:
     std::string mManagedTypeName;

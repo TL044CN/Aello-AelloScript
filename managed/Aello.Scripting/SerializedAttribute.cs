@@ -1,5 +1,6 @@
 namespace Aello;
 
+//! @ingroup csharp_api
 /// <summary>
 /// Marks a <see cref="Script"/> subclass field as an authored, per-entity
 /// value editable in the Aello Editor's Inspector. Supported field types:

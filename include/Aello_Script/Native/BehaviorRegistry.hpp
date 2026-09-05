@@ -26,6 +26,7 @@ class IScriptBehavior;
 ///          AELLO_NATIVE_BEHAVIOR), in any link order. A behavior compiled into a
 ///          shared library only appears once that library's static initializers
 ///          have run.
+/// @ingroup cpp_api
 class BehaviorRegistry {
 public:
     /// @brief A non-capturing factory producing one fresh behavior instance

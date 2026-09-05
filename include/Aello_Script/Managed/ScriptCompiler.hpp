@@ -16,6 +16,7 @@
 namespace Aello::Script::ScriptCompiler {
 
 /// @brief The outcome of a build
+/// @ingroup cpp_api
 struct Result {
     bool success = false;
     std::string log; ///< Combined stdout+stderr of `dotnet build`

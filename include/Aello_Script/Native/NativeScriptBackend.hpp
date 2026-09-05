@@ -23,6 +23,7 @@ class IScriptBehavior;
 ///        IScriptBehavior subclass
 /// @details Stateless and cheap - hold it as a plain member. load()/reload()/
 ///          unload() are the inherited no-ops.
+/// @ingroup cpp_api
 class NativeScriptBackend final : public IScriptBackend {
 public:
     std::unique_ptr<IScriptBehavior> create(const std::string& script) override;

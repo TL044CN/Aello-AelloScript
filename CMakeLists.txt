@@ -139,6 +139,26 @@ if(COMMAND aello_add_reflection)
     endif()
 endif()
 
+# The C# scripting SDK's "<Component>Ref" wrapper classes (managed/Aello.Scripting/
+# Generated/GeneratedComponentRefs.cs) are generated the same way, but by
+# re-scanning AelloEngine's and AelloPhysics's own AELLO_COMPONENT-marked
+# headers instead of AelloScript's own (their components are what a script
+# actually wants a Ref for); AelloEngine/AelloPhysics don't know or care
+# about this, so it's driven from here instead of their own aello_add_reflection()
+# calls. C++ output (OUT_DIR) is deliberately omitted: those headers already
+# got their own .reflect.hpp/registration from Engine's/Physics's own calls;
+# this pass exists purely for the C# side.
+if(AELLO_SCRIPT_HAS_MANAGED AND COMMAND aello_add_reflection AND TARGET Aello::Engine AND TARGET Aello::Physics)
+    aello_add_reflection(Aello_Script_ManagedSdk
+        SCAN_DIRS      ${Aello_SOURCE_DIR}/include/Aello
+                       ${Aello_Physics_SOURCE_DIR}/include/Aello_Physics
+        INCLUDE_ROOT   ${Aello_SOURCE_DIR}/include/Aello
+        CSHARP_OUT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/managed/Aello.Scripting/Generated
+        BUILD_DIR      ${CMAKE_BINARY_DIR}
+        REFERENCE_TU   ${CMAKE_CURRENT_SOURCE_DIR}/source/ScriptSystem.cpp
+    )
+endif()
+
 # Ship-friendly RPATH: search next to this library itself first - see the matching
 # comment in AelloPhysics/CMakeLists.txt.
 set(AELLO_SCRIPT_LOCAL_RPATH_ORIGIN "$ORIGIN")

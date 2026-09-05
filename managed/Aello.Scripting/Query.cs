@@ -5,6 +5,7 @@ using Aello.Internal;
 
 namespace Aello;
 
+//! @ingroup csharp_api
 /// <summary>
 /// Looks up other entities in the same world as the script that reads it. Get
 /// an instance from <see cref="Script.Query"/>.

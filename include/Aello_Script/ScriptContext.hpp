@@ -15,10 +15,15 @@
 
 #include <string_view>
 
-namespace Aello {
+namespace Aello::ECS {
 class Registry;
-class Input;
 struct Transform;
+} // namespace Aello::ECS
+
+namespace Aello {
+using Registry = ECS::Registry;
+using Transform = ECS::Transform;
+class Input;
 } // namespace Aello
 
 namespace Aello::Physics {
@@ -32,6 +37,7 @@ namespace Aello::Script {
 /// @details Constructed fresh on the stack by ScriptSystem for each hook call -
 ///          it only holds references, so this is cheap. The transform()/
 ///          rigidBody() accessors act on the behavior's own entity.
+/// @ingroup cpp_api
 class ScriptContext {
 private:
     Registry& mRegistry;

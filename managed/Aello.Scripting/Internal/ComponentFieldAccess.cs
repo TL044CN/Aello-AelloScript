@@ -4,6 +4,7 @@ using System.Numerics;
 
 namespace Aello.Internal;
 
+//! @ingroup csharp_api
 /// <summary>
 /// Shared UTF-8 marshaling for the generic get/setComponent*Field native calls -
 /// used by the camera-controller Ref types, whose fields aren't safe to overlay
@@ -155,6 +156,136 @@ public static unsafe class ComponentFieldAccess
         {
             ok = Bridge.Api.SetComponentVector3Field(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
                                                      fieldPtr, fieldUtf8.Length, value.X, value.Y, value.Z);
+        }
+        if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
+    }
+
+    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
+    public static bool GetBool(Entity entity, string tag, string field)
+    {
+        byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
+        byte[] fieldUtf8 = Encoding.UTF8.GetBytes(field);
+        int value, ok;
+        fixed (byte* tagPtr = tagUtf8)
+        fixed (byte* fieldPtr = fieldUtf8)
+        {
+            ok = Bridge.Api.GetComponentBoolField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+                                                  fieldPtr, fieldUtf8.Length, &value);
+        }
+        if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to read");
+        return value != 0;
+    }
+
+    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
+    public static void SetBool(Entity entity, string tag, string field, bool value)
+    {
+        byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
+        byte[] fieldUtf8 = Encoding.UTF8.GetBytes(field);
+        int ok;
+        fixed (byte* tagPtr = tagUtf8)
+        fixed (byte* fieldPtr = fieldUtf8)
+        {
+            ok = Bridge.Api.SetComponentBoolField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+                                                  fieldPtr, fieldUtf8.Length, value ? 1 : 0);
+        }
+        if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
+    }
+
+    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
+    public static int GetInt(Entity entity, string tag, string field)
+    {
+        byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
+        byte[] fieldUtf8 = Encoding.UTF8.GetBytes(field);
+        int value, ok;
+        fixed (byte* tagPtr = tagUtf8)
+        fixed (byte* fieldPtr = fieldUtf8)
+        {
+            ok = Bridge.Api.GetComponentIntField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+                                                 fieldPtr, fieldUtf8.Length, &value);
+        }
+        if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to read");
+        return value;
+    }
+
+    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
+    public static void SetInt(Entity entity, string tag, string field, int value)
+    {
+        byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
+        byte[] fieldUtf8 = Encoding.UTF8.GetBytes(field);
+        int ok;
+        fixed (byte* tagPtr = tagUtf8)
+        fixed (byte* fieldPtr = fieldUtf8)
+        {
+            ok = Bridge.Api.SetComponentIntField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+                                                 fieldPtr, fieldUtf8.Length, value);
+        }
+        if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
+    }
+
+    /// <summary>Reads a glm::vec2-kind reflected field in one native call.</summary>
+    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
+    public static unsafe Vector2 GetVector2(Entity entity, string tag, string field)
+    {
+        byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
+        byte[] fieldUtf8 = Encoding.UTF8.GetBytes(field);
+        float x, y;
+        int ok;
+        fixed (byte* tagPtr = tagUtf8)
+        fixed (byte* fieldPtr = fieldUtf8)
+        {
+            ok = Bridge.Api.GetComponentVector2Field(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+                                                     fieldPtr, fieldUtf8.Length, &x, &y);
+        }
+        if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to read");
+        return new Vector2(x, y);
+    }
+
+    /// <summary>Writes a glm::vec2-kind reflected field in one native call.</summary>
+    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
+    public static unsafe void SetVector2(Entity entity, string tag, string field, Vector2 value)
+    {
+        byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
+        byte[] fieldUtf8 = Encoding.UTF8.GetBytes(field);
+        int ok;
+        fixed (byte* tagPtr = tagUtf8)
+        fixed (byte* fieldPtr = fieldUtf8)
+        {
+            ok = Bridge.Api.SetComponentVector2Field(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+                                                     fieldPtr, fieldUtf8.Length, value.X, value.Y);
+        }
+        if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
+    }
+
+    /// <summary>Reads a glm::vec4-kind reflected field in one native call.</summary>
+    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
+    public static unsafe Vector4 GetVector4(Entity entity, string tag, string field)
+    {
+        byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
+        byte[] fieldUtf8 = Encoding.UTF8.GetBytes(field);
+        float x, y, z, w;
+        int ok;
+        fixed (byte* tagPtr = tagUtf8)
+        fixed (byte* fieldPtr = fieldUtf8)
+        {
+            ok = Bridge.Api.GetComponentVector4Field(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+                                                     fieldPtr, fieldUtf8.Length, &x, &y, &z, &w);
+        }
+        if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to read");
+        return new Vector4(x, y, z, w);
+    }
+
+    /// <summary>Writes a glm::vec4-kind reflected field in one native call.</summary>
+    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
+    public static unsafe void SetVector4(Entity entity, string tag, string field, Vector4 value)
+    {
+        byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
+        byte[] fieldUtf8 = Encoding.UTF8.GetBytes(field);
+        int ok;
+        fixed (byte* tagPtr = tagUtf8)
+        fixed (byte* fieldPtr = fieldUtf8)
+        {
+            ok = Bridge.Api.SetComponentVector4Field(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+                                                     fieldPtr, fieldUtf8.Length, value.X, value.Y, value.Z, value.W);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
     }

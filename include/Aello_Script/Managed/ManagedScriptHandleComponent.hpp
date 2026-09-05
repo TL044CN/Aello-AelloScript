@@ -23,6 +23,7 @@ namespace Aello::Script {
 ///          internal bridge plumbing, emplaced by ManagedBehavior::onCreate()
 ///          and removed by ManagedBehavior::onDestroy(), never
 ///          authored/persisted.
+/// @ingroup cpp_api
 struct ManagedScriptHandleComponent : IComponent {
     /// @brief GCHandle::ToIntPtr() of the live C# Script instance, valid only
     ///        as long as this component exists

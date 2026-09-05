@@ -24,6 +24,7 @@ class ScriptContext;
 ///          in, and onDestroy() when the component/entity goes away or play
 ///          stops. Hooks are non-pure so a native behavior overrides only what
 ///          it needs; a managed adapter overrides all four.
+/// @ingroup cpp_api
 class IScriptBehavior {
 protected:
     IScriptBehavior() = default;

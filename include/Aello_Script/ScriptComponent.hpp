@@ -26,6 +26,7 @@ namespace Aello::Script {
 /// @brief The .NET field type a script's [Serialized] field can carry
 /// @note Numeric values are the ABI contract with the managed side; see
 ///       ManagedApi.hpp's describePropertyAt() doc comment. Keep both in sync.
+/// @ingroup cpp_api
 enum class ScriptPropertyType {
     Bool = 0,
     Int = 1,
@@ -42,6 +43,7 @@ enum class ScriptPropertyType {
 /// @brief One authored value for a script's [Serialized] field, applied to the
 ///        managed instance right after it's created, before OnCreate runs;
 ///        see ManagedBehavior::onCreate()
+/// @ingroup cpp_api
 struct ScriptProperty {
     /// @brief Holds the value directly for Bool/Int/Float/Vector3; for String
     ///        it holds the string itself, and for EntityRef the referenced
@@ -57,6 +59,7 @@ struct ScriptProperty {
 /// @brief One of a behavior's [Serialized] fields, described independent of
 ///        any particular entity: the editor's property picker uses this to
 ///        know what to draw before any values are authored
+/// @ingroup cpp_api
 struct PropertyDescriptor {
     std::string name;
     ScriptPropertyType type;
@@ -72,6 +75,7 @@ struct PropertyDescriptor {
 ///          reflected/registered the generic way (see
 ///          ScriptComponentRegistration.cpp for why and how its <Property>
 ///          children round-trip through World/Entity XML instead).
+/// @ingroup entity_components
 struct AELLO_REFLECT ScriptComponent : IComponent {
     std::string script;
     AELLO_IGNORE std::vector<ScriptProperty> properties;

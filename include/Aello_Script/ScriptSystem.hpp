@@ -19,8 +19,12 @@
 #include <string>
 #include <unordered_map>
 
-namespace Aello {
+namespace Aello::ECS {
 class Registry;
+} // namespace Aello::ECS
+
+namespace Aello {
+using Registry = ECS::Registry;
 class Input;
 } // namespace Aello
 
@@ -38,6 +42,7 @@ class ScriptContext;
 ///          physics, then dispatchCollisions() with that step's contacts, then
 ///          shutdown() when play stops. See the update-ordering section of the
 ///          scripting design.
+/// @ingroup entity_systems
 class ScriptSystem {
 private:
     struct Instance {

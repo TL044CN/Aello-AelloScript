@@ -4,6 +4,7 @@ using Aello.Internal;
 
 namespace Aello;
 
+//! @ingroup csharp_entity_components
 /// <summary>
 /// A live view over a native <c>Aello::Physics::RigidBody</c>. v2 exposes only
 /// the linear velocity. A <c>ref struct</c>: do not store it past a hook call.

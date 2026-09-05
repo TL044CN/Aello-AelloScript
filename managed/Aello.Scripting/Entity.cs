@@ -4,6 +4,7 @@ using Aello.Internal;
 
 namespace Aello;
 
+//! @ingroup csharp_entity_components
 /// <summary>
 /// A handle to an entity in the running world. Carries the native registry
 /// pointer so component accessors can reach back into the engine.

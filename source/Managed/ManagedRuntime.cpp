@@ -238,6 +238,85 @@ int nativeSetComponentQuatField(void* registry, uint64_t entity, const char* utf
     return 1;
 }
 
+int nativeGetComponentBoolField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                const char* utf8Field, int fieldLength, int* outValue) {
+    std::byte* field =
+        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Bool);
+    if (not field) return 0;
+    *outValue = *reinterpret_cast<bool*>(field) ? 1 : 0;
+    return 1;
+}
+
+int nativeSetComponentBoolField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                const char* utf8Field, int fieldLength, int value) {
+    std::byte* field =
+        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Bool);
+    if (not field) return 0;
+    *reinterpret_cast<bool*>(field) = value != 0;
+    return 1;
+}
+
+int nativeGetComponentIntField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                               const char* utf8Field, int fieldLength, int* outValue) {
+    std::byte* field =
+        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Int);
+    if (not field) return 0;
+    *outValue = *reinterpret_cast<int*>(field);
+    return 1;
+}
+
+int nativeSetComponentIntField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                               const char* utf8Field, int fieldLength, int value) {
+    std::byte* field =
+        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Int);
+    if (not field) return 0;
+    *reinterpret_cast<int*>(field) = value;
+    return 1;
+}
+
+int nativeGetComponentVector2Field(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                   const char* utf8Field, int fieldLength, float* outX, float* outY) {
+    std::byte* field =
+        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec2);
+    if (not field) return 0;
+    const glm::vec2& value = *reinterpret_cast<glm::vec2*>(field);
+    *outX = value.x;
+    *outY = value.y;
+    return 1;
+}
+
+int nativeSetComponentVector2Field(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                   const char* utf8Field, int fieldLength, float x, float y) {
+    std::byte* field =
+        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec2);
+    if (not field) return 0;
+    *reinterpret_cast<glm::vec2*>(field) = glm::vec2(x, y);
+    return 1;
+}
+
+int nativeGetComponentVector4Field(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                   const char* utf8Field, int fieldLength, float* outX, float* outY, float* outZ,
+                                   float* outW) {
+    std::byte* field =
+        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec4);
+    if (not field) return 0;
+    const glm::vec4& value = *reinterpret_cast<glm::vec4*>(field);
+    *outX = value.x;
+    *outY = value.y;
+    *outZ = value.z;
+    *outW = value.w;
+    return 1;
+}
+
+int nativeSetComponentVector4Field(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+                                   const char* utf8Field, int fieldLength, float x, float y, float z, float w) {
+    std::byte* field =
+        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec4);
+    if (not field) return 0;
+    *reinterpret_cast<glm::vec4*>(field) = glm::vec4(x, y, z, w);
+    return 1;
+}
+
 int nativeKeyHeld(int key) {
     return Aello::Input::instance().keyHeld(key) ? 1 : 0;
 }
@@ -421,6 +500,14 @@ void ManagedRuntime::ensureStarted() {
     mNativeApi.setComponentVector3Field = &nativeSetComponentVector3Field;
     mNativeApi.getComponentQuatField = &nativeGetComponentQuatField;
     mNativeApi.setComponentQuatField = &nativeSetComponentQuatField;
+    mNativeApi.getComponentBoolField = &nativeGetComponentBoolField;
+    mNativeApi.setComponentBoolField = &nativeSetComponentBoolField;
+    mNativeApi.getComponentIntField = &nativeGetComponentIntField;
+    mNativeApi.setComponentIntField = &nativeSetComponentIntField;
+    mNativeApi.getComponentVector2Field = &nativeGetComponentVector2Field;
+    mNativeApi.setComponentVector2Field = &nativeSetComponentVector2Field;
+    mNativeApi.getComponentVector4Field = &nativeGetComponentVector4Field;
+    mNativeApi.setComponentVector4Field = &nativeSetComponentVector4Field;
     mNativeApi.inputKeyHeld = &nativeKeyHeld;
     mNativeApi.inputKeyPressed = &nativeKeyPressed;
     mNativeApi.inputKeyReleased = &nativeKeyReleased;

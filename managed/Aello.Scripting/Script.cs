@@ -2,6 +2,7 @@ using Aello.Internal;
 
 namespace Aello;
 
+//! @ingroup csharp_entity_systems
 /// <summary>
 /// Base class for every C# gameplay behavior. Attach one to an entity by putting
 /// its type name in the entity's <c>Script</c> component.

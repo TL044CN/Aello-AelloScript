@@ -24,6 +24,7 @@ class IScriptBehavior;
 ///          CoreCLR backend isn't compiled), fallback = the native backend.
 ///          load()/reload()/unload() run on both (primary first); create() takes
 ///          the primary's behavior if it produces one, otherwise the fallback's.
+/// @ingroup cpp_api
 class CompositeScriptBackend final : public IScriptBackend {
 private:
     IScriptBackend* mPrimary;

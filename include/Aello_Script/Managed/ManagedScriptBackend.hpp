@@ -31,6 +31,7 @@ class IScriptBehavior;
 ///          returns a ManagedBehavior for any name that resolves to a Script
 ///          subclass in that assembly, nullptr otherwise (so a CompositeScriptBackend
 ///          can fall through to the native backend).
+/// @ingroup cpp_api
 class ManagedScriptBackend final : public IScriptBackend {
 private:
     std::shared_ptr<IScriptAsset> mScriptAsset;

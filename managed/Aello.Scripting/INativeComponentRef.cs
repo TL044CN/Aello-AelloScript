@@ -1,5 +1,6 @@
 namespace Aello;
 
+//! @ingroup csharp_entity_components
 /// <summary>
 /// Implemented by every native component "Ref" wrapper type (<see cref="TransformRef"/>,
 /// <see cref="RigidBodyRef"/>, the camera-controller Refs) so <see cref="Entity.GetComponent{T}"/>

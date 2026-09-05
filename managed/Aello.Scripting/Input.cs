@@ -3,6 +3,7 @@ using Aello.Internal;
 
 namespace Aello;
 
+//! @ingroup csharp_api
 /// <summary>Polled keyboard/mouse state. Key codes are raw GLFW values (see <see cref="Key"/>).</summary>
 public static class Input
 {

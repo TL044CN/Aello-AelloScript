@@ -26,6 +26,7 @@ namespace Aello::Script {
 ///          AssetTypeRegistrations.cpp, so `ResourceManager::loadAny(".../Game.csproj")`
 ///          works whenever AelloScript and AelloEngine are linked together.
 ///          ManagedScriptBackend loads assemblyPath() into the CoreCLR runtime.
+/// @ingroup cpp_api
 class IScriptAsset final : public Aello::IAsset {
 private:
     size_t hashSource() const;

@@ -25,6 +25,7 @@ namespace Aello::Script {
 ///          torn down - one CoreCLR per process, and hostfxr cannot be
 ///          re-initialised after close; the OS reclaims it at process exit. This
 ///          sidesteps every static-destruction-order hazard.
+/// @ingroup cpp_api
 class ManagedRuntime {
 private:
     bool mStarted = false;

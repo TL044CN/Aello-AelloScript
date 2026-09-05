@@ -3,6 +3,7 @@ using Aello.Internal;
 
 namespace Aello;
 
+//! @ingroup csharp_api
 /// <summary>Writes to the engine log under the "Script" category.</summary>
 public static class Log
 {
