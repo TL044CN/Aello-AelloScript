@@ -20,16 +20,12 @@ namespace Aello::Script {
 class IScriptBehavior;
 
 /// @brief Maps a script name to a factory for a native C++ behavior
-/// @details A Meyer's singleton, same SIOF-safe pattern as
-///          Aello::EntityRuntimeBuilderRegistry / Aello::ComponentRegistry -
-///          behaviors register from static initializers (see
-///          AELLO_NATIVE_BEHAVIOR), in any link order. A behavior compiled into a
-///          shared library only appears once that library's static initializers
-///          have run.
+/// @details A process-wide singleton. Behaviors register from static
+///          initializers through AELLO_NATIVE_BEHAVIOR, in any link order.
 /// @ingroup cpp_api
 class BehaviorRegistry {
 public:
-    /// @brief A non-capturing factory producing one fresh behavior instance
+    /// @brief A non-capturing factory that returns one fresh behavior instance
     using Factory = std::unique_ptr<IScriptBehavior> (*)();
 
 private:
@@ -40,17 +36,18 @@ public:
     /// @return The singleton
     static BehaviorRegistry& instance();
 
-    /// @brief Register a factory under a name (last registration for a name wins)
+    /// @brief Registers a factory under a name
+    /// @details The last registration for a name wins.
     /// @param name The script name, as it appears in a ScriptComponent
     /// @param factory The factory for that behavior
     void add(std::string name, Factory factory);
 
-    /// @brief Look up a factory
+    /// @brief Looks up a factory
     /// @param name The script name
     /// @return The factory, or nullptr if the name is not registered
     Factory find(const std::string& name) const;
 
-    /// @brief Every registered name, in registration order - for editor pickers
+    /// @brief Every registered name, in registration order
     /// @return The names
     std::vector<std::string> names() const;
 };

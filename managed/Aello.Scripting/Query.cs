@@ -4,11 +4,7 @@ using Aello.Internal;
 
 namespace Aello;
 
-//! @ingroup csharp_api
-/// <summary>
-/// Looks up other entities in the same world as the script that reads it. Get
-/// an instance from <see cref="Script.Query"/>.
-/// </summary>
+/// <summary>Look up entities in the world by ID, name, or tag.</summary>
 public readonly unsafe struct Query
 {
     /// <summary>The most entities a single <see cref="ByTag"/> call will return; extra matches are dropped.</summary>
@@ -18,38 +14,29 @@ public readonly unsafe struct Query
 
     internal Query(IntPtr registry) => mRegistry = registry;
 
-    /// <summary>
-    /// Looks up another entity in the same world by its persistent id (see
-    /// <see cref="Entity.Id"/>), always works since every entity instantiated
-    /// from a World has one.
-    /// </summary>
-    /// <param name="id">The id to look for.</param>
-    /// <returns>The matching entity, or null if no entity currently has that id.</returns>
+    /// <summary>Find an entity by its persistent ID.</summary>
+    /// <param name="id">The ID to search for.</param>
+    /// <returns>The matching entity, or null if not found.</returns>
     public Entity? ById(ulong id)
     {
         ulong packed = Bridge.Api.FindEntityById(mRegistry.ToPointer(), id);
         return packed == Aello.Entity.InvalidPacked ? null : new Entity(packed, mRegistry);
     }
 
-    /// <summary>
-    /// Looks up another entity in the same world by its authored, enforced-unique
-    /// name (requires a Name component; not every entity has one).
-    /// </summary>
-    /// <param name="name">The name to look for, as authored in the World/Entity editor.</param>
-    /// <returns>The matching entity, or null if no entity currently has that name.</returns>
+    /// <summary>Find an entity by its name.</summary>
+    /// <remarks>The entity must have a Name component. Names are unique.</remarks>
+    /// <param name="name">The name to search for.</param>
+    /// <returns>The matching entity, or null if not found.</returns>
     public Entity? ByName(string name)
     {
         ulong packed = Utf8Marshal.FindEntityByName(mRegistry, name);
         return packed == Aello.Entity.InvalidPacked ? null : new Entity(packed, mRegistry);
     }
 
-    /// <summary>
-    /// Looks up every entity tagged with `tag` (requires a Tags component
-    /// including it; not every entity has one, and unlike names, tags aren't
-    /// unique, so more than one entity can match).
-    /// </summary>
-    /// <param name="tag">The tag to look for.</param>
-    /// <returns>Every matching entity, in no particular order; empty if none currently have that tag.</returns>
+    /// <summary>Find all entities with a given tag.</summary>
+    /// <remarks>The entity must have a Tags component. Multiple entities can have the same tag.</remarks>
+    /// <param name="tag">The tag to search for.</param>
+    /// <returns>All matching entities in no particular order. Empty if none match.</returns>
     public List<Entity> ByTag(string tag)
     {
         ulong* handles = stackalloc ulong[ceMaxTagMatches];

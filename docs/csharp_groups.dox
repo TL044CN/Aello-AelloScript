@@ -6,11 +6,22 @@
  */
 
 /**
+ * @defgroup cpp_engine_docs Engine &amp; Tools API (C++) ↗
+ * @brief The C++ engine, GUI, physics and editor are a separate doc set &mdash;
+ *        <a href="../../html/index.html"><b>open the C++ API docs</b></a>.
+ *
+ * @details AelloEngine, AelloGUI, AelloPhysics, AelloEdit, and the AelloScript
+ * C++ bridge are one combined C++ Doxygen set. It is separate from this C# API
+ * because both use the `Aello` namespace.
+ *
+ * <a href="../../html/index.html"><b>&rarr; C++ Engine &amp; Tools documentation</b></a>
+ */
+
+/**
  * @defgroup csharp_api C# Scripting API
- * @brief Every public type in the Aello.Scripting C# SDK, the API a game
- *        script is written against. Documented as its own Doxygen set so its
- *        `Aello.*` classes never merge onto the identically named C++ `Aello::`
- *        classes.
+ * @brief Every public type in the Aello.Scripting C# SDK. This is the API for a
+ *        game script. It is a separate Doxygen set so its `Aello.*` classes
+ *        stay apart from the C++ `Aello::` classes.
  */
 
 /**

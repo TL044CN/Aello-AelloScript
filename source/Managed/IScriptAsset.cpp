@@ -49,7 +49,6 @@ size_t IScriptAsset::hashSource() const {
     std::string combined = readText(mPath);
 
     if (mIsProject) {
-        // Fingerprint the whole project: the .csproj plus every .cs under its dir.
         std::error_code ec;
         for (const auto& entry : std::filesystem::recursive_directory_iterator(
                  mPath.parent_path(), std::filesystem::directory_options::none, ec)) {

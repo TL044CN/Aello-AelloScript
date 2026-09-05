@@ -20,7 +20,6 @@
 
 #include <cmath>
 
-// GLFW arrow / WASD key codes, kept local so this file doesn't depend on GLFW
 namespace {
 constexpr int ceKeyW = 87;
 constexpr int ceKeyA = 65;

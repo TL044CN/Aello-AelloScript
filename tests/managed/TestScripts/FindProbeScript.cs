@@ -9,7 +9,7 @@ namespace TestScripts;
 /// was found by name, Position.y = 1 if a lookup for a nonexistent name correctly
 /// returned null, Position.z = 1 if the same entity also resolved by its persistent
 /// id, Scale.x = the number of entities Query.ByTag() found) rather than a field the
-/// C++ test harness can't yet read back; see the Serialized property work for a
+/// C++ test harness can't yet read back; see the parameter property work for a
 /// generic way to do that.
 /// </remarks>
 public class FindProbeScript : Script

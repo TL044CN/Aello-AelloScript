@@ -2,7 +2,7 @@
  * @file ScriptComponent.hpp
  * @author Shodan
  * @brief ECS component naming the behavior an entity runs, plus its authored
- *        [Serialized] field values
+ *        [Parameter] field values
  * @version 0.2
  * @date 2026-09-04
  *
@@ -23,9 +23,9 @@
 
 namespace Aello::Script {
 
-/// @brief The .NET field type a script's [Serialized] field can carry
-/// @note Numeric values are the ABI contract with the managed side; see
-///       ManagedApi.hpp's describePropertyAt() doc comment. Keep both in sync.
+/// @brief The .NET field type a script's [Parameter] field can carry
+/// @note The numeric values are the ABI contract with the managed side. See
+///       describePropertyAt() in ManagedApi.hpp. Keep both in sync.
 /// @ingroup cpp_api
 enum class ScriptPropertyType {
     Bool = 0,
@@ -33,22 +33,19 @@ enum class ScriptPropertyType {
     Float = 2,
     String = 3,
     Vector3 = 4,
-    /// @brief A reference to another entity, authored as its persistent id
-    ///        (see EntityIdComponent.hpp/findEntityById(); every entity has
-    ///        one, unlike a name), resolved to a live Entity when the
-    ///        property is applied, not when it's authored
+    /// @brief A reference to another entity, authored as its persistent id.
+    ///        The id resolves to a live Entity when the property is applied.
     EntityRef = 5,
 };
 
-/// @brief One authored value for a script's [Serialized] field, applied to the
-///        managed instance right after it's created, before OnCreate runs;
-///        see ManagedBehavior::onCreate()
+/// @brief One authored value for a script's [Parameter] field
+/// @details ManagedBehavior::onCreate() applies it to the managed instance
+///          right after creation, before OnCreate runs.
 /// @ingroup cpp_api
 struct ScriptProperty {
-    /// @brief Holds the value directly for Bool/Int/Float/Vector3; for String
-    ///        it holds the string itself, and for EntityRef the referenced
-    ///        entity's persistent id, stringified (also a std::string), see
-    ///        ScriptPropertyType
+    /// @brief The value for Bool, Int, Float, or Vector3. For String, the
+    ///        string. For EntityRef, the referenced entity's persistent id as
+    ///        a string.
     using ValueType = std::variant<bool, int, float, std::string, glm::vec3>;
 
     std::string name;
@@ -56,25 +53,29 @@ struct ScriptProperty {
     ValueType value;
 };
 
-/// @brief One of a behavior's [Serialized] fields, described independent of
-///        any particular entity: the editor's property picker uses this to
-///        know what to draw before any values are authored
+/// @brief One of a behavior's [Parameter] fields, described without a
+///        particular entity, for the editor property picker
 /// @ingroup cpp_api
 struct PropertyDescriptor {
     std::string name;
     ScriptPropertyType type;
+    /// @brief The field's C# default, stringified like the <Property value="...">
+    ///        XML. Empty for a native behavior or an EntityRef field.
+    std::string defaultValue;
 };
 
-/// @brief An entity with this component runs the named behavior each frame,
-///        driven by ScriptSystem
-/// @details `script` is resolved by the active IScriptBackend: the
-///          NativeScriptBackend treats it as a BehaviorRegistry key (a C++
-///          class registered with AELLO_NATIVE_BEHAVIOR); ManagedScriptBackend
-///          treats it as a C# Script subclass name. `properties` authors
-///          values for that script's [Serialized] fields; it isn't itself
-///          reflected/registered the generic way (see
-///          ScriptComponentRegistration.cpp for why and how its <Property>
-///          children round-trip through World/Entity XML instead).
+/// @brief Parses a <Property value="..."> string into a ScriptProperty::ValueType
+/// @details An unparseable string gives the type's zero value.
+/// @param type The property's declared type
+/// @param text The stringified value
+/// @return The typed value
+ScriptProperty::ValueType scriptPropertyValueFromString(ScriptPropertyType type, const std::string& text);
+
+/// @brief An entity with this component runs the named behavior each frame
+/// @details The active IScriptBackend resolves `script`: NativeScriptBackend
+///          as a BehaviorRegistry key, ManagedScriptBackend as a C# Script
+///          subclass name. `properties` holds the authored values for that
+///          script's [Parameter] fields.
 /// @ingroup entity_components
 struct AELLO_REFLECT ScriptComponent : IComponent {
     std::string script;

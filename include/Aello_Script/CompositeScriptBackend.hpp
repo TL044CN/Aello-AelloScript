@@ -19,11 +19,10 @@ namespace Aello::Script {
 
 class IScriptBehavior;
 
-/// @brief Chains two backends so C# scripts and native builtins coexist
-/// @details The editor wires primary = the managed backend (or nullptr when the
-///          CoreCLR backend isn't compiled), fallback = the native backend.
-///          load()/reload()/unload() run on both (primary first); create() takes
-///          the primary's behavior if it produces one, otherwise the fallback's.
+/// @brief Tries a primary backend, then a fallback, so C# scripts and native
+///        builtins work together
+/// @details load(), reload(), and unload() run on both, primary first. create()
+///          returns the primary behavior if there is one, otherwise the fallback.
 /// @ingroup cpp_api
 class CompositeScriptBackend final : public IScriptBackend {
 private:
@@ -31,7 +30,7 @@ private:
     IScriptBackend& mFallback;
 
 public:
-    /// @param primary Tried first; may be nullptr
+    /// @param primary Tried first. May be nullptr.
     /// @param fallback Used when primary is null or returns no behavior
     CompositeScriptBackend(IScriptBackend* primary, IScriptBackend& fallback);
 

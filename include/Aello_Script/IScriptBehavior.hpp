@@ -16,14 +16,14 @@ namespace Aello::Script {
 
 class ScriptContext;
 
-/// @brief The behavior attached to a single entity via its ScriptComponent
-/// @details One instance per (entity, ScriptComponent). ScriptSystem owns the
-///          instance, calls onCreate() once before the first onUpdate(),
-///          onUpdate() every frame the world is playing (before the physics
-///          step), onCollision() after the step for each contact the entity is
-///          in, and onDestroy() when the component/entity goes away or play
-///          stops. Hooks are non-pure so a native behavior overrides only what
-///          it needs; a managed adapter overrides all four.
+/// @brief The behavior attached to one entity through its ScriptComponent
+/// @details ScriptSystem owns one instance per entity and calls the hooks in
+///          this order:
+///          - onCreate() once, before the first onUpdate()
+///          - onUpdate() every playing frame, before the physics step
+///          - onCollision() after the step, once per contact the entity is in
+///          - onDestroy() when the component or entity is removed, or play stops
+///          Each hook has a default no-op body.
 /// @ingroup cpp_api
 class IScriptBehavior {
 protected:
@@ -32,21 +32,21 @@ protected:
 public:
     virtual ~IScriptBehavior() = default;
 
-    /// @brief Called once, before this behavior's first onUpdate()
+    /// @brief Runs once, before this behavior's first onUpdate()
     /// @param context The per-call binding surface
     virtual void onCreate(ScriptContext& context) {
         (void)context;
     }
 
-    /// @brief Called every playing frame, before ScriptSystem's owner steps physics
+    /// @brief Runs every playing frame, before the physics step
     /// @param context The per-call binding surface
-    /// @param deltaTime Seconds since the last update (already clamped by the caller)
+    /// @param deltaTime Seconds since the last update. The caller clamps it.
     virtual void onUpdate(ScriptContext& context, float deltaTime) {
         (void)context;
         (void)deltaTime;
     }
 
-    /// @brief Called after the physics step for each contact this entity is part of
+    /// @brief Runs after the physics step, once per contact this entity is in
     /// @param context The per-call binding surface
     /// @param other The other entity in the contact
     virtual void onCollision(ScriptContext& context, Entity other) {
@@ -54,7 +54,7 @@ public:
         (void)other;
     }
 
-    /// @brief Called when the component or entity is removed, or play stops
+    /// @brief Runs when the component or entity is removed, or play stops
     /// @param context The per-call binding surface
     virtual void onDestroy(ScriptContext& context) {
         (void)context;

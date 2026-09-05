@@ -1,8 +1,7 @@
 /**
  * @file ManagedRuntime.hpp
  * @author Shodan
- * @brief Process-wide CoreCLR host - boots hostfxr once, resolves the managed
- *        entry points, and never shuts down
+ * @brief Process-wide CoreCLR host. It starts hostfxr once and never shuts down.
  * @version 0.1
  * @date 2026-09-04
  *
@@ -18,13 +17,8 @@
 namespace Aello::Script {
 
 /// @brief The one CoreCLR runtime for this process
-/// @details A Meyer's singleton. ensureStarted() loads hostfxr (via nethost),
-///          initialises the runtime against Aello.Scripting's runtimeconfig.json,
-///          loads Aello.Scripting.dll, resolves every ManagedEntryPoints function
-///          and calls initialize() with the native callback table. It is never
-///          torn down - one CoreCLR per process, and hostfxr cannot be
-///          re-initialised after close; the OS reclaims it at process exit. This
-///          sidesteps every static-destruction-order hazard.
+/// @details A process-wide singleton. It is never torn down: hostfxr cannot
+///          start again after it closes, so the runtime lives until process exit.
 /// @ingroup cpp_api
 class ManagedRuntime {
 private:
@@ -39,16 +33,17 @@ public:
     /// @return The singleton
     static ManagedRuntime& instance();
 
-    /// @brief Boot the runtime if it isn't already up - safe to call repeatedly
-    /// @throws Exceptions::AelloException if the runtime, hostfxr or the SDK
-    ///         assembly can't be loaded
+    /// @brief Starts the runtime if it is not already up
+    /// @details Safe to call more than once.
+    /// @throws Exceptions::AelloException if it cannot load the runtime,
+    ///         hostfxr, or the SDK assembly
     void ensureStarted();
 
     /// @brief Whether ensureStarted() has succeeded
     /// @return True once the runtime is up
     bool started() const;
 
-    /// @brief The resolved managed entry points - only valid after ensureStarted()
+    /// @brief The resolved managed entry points, valid only after ensureStarted()
     /// @return The entry-point table
     const ManagedEntryPoints& entryPoints() const;
 };

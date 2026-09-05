@@ -14,15 +14,11 @@
 
 namespace Aello::Script {
 
-/// @brief Runtime-only mirror of the live managed (C#) Script instance
-///        currently attached to an entity, if any
-/// @details Lets one script look up another entity's live script object via
-///          Entity.GetScript<T>() on the C# side, the same idea as
-///          GetComponent<T>() in other engines. Not a
-///          ComponentRegistry-registered/reflected component; purely
-///          internal bridge plumbing, emplaced by ManagedBehavior::onCreate()
-///          and removed by ManagedBehavior::onDestroy(), never
-///          authored/persisted.
+/// @brief Runtime-only mirror of the live managed (C#) Script instance on an
+///        entity, if any
+/// @details Lets a C# script reach another entity's script object through
+///          Entity.GetScript<T>(). ManagedBehavior::onCreate() adds it and
+///          ManagedBehavior::onDestroy() removes it. Never authored or persisted.
 /// @ingroup cpp_api
 struct ManagedScriptHandleComponent : IComponent {
     /// @brief GCHandle::ToIntPtr() of the live C# Script instance, valid only

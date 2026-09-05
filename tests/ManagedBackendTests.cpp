@@ -14,6 +14,7 @@
 #include <Aello_Script/IScriptBehavior.hpp>
 #include <Aello_Script/Managed/ManagedScriptBackend.hpp>
 #include <Aello_Script/Managed/ScriptScaffold.hpp>
+#include <Aello_Script/SceneCommands.hpp>
 #include <Aello_Script/ScriptComponent.hpp>
 #include <Aello_Script/ScriptSystem.hpp>
 
@@ -87,7 +88,7 @@ int main() {
 
     // setScriptAsset() must load the assembly right away (not defer to the next
     // load() call), so the editor Inspector's script picker/property list work
-    // before Play is ever pressed: this is the regression the "[Serialized]
+    // before Play is ever pressed: this is the regression the "[Parameter]
     // values don't appear in the editor" bug report was actually about.
     std::vector<std::string> namesBeforeExplicitLoad = backend.behaviorNames();
     check(std::find(namesBeforeExplicitLoad.begin(), namesBeforeExplicitLoad.end(), "SpinScript") !=
@@ -108,6 +109,29 @@ int main() {
     std::vector<std::string> names = backend.behaviorNames();
     check(std::find(names.begin(), names.end(), "SpinScript") != names.end(),
           "behaviorNames() lists SpinScript for the editor picker");
+
+    // Parameter defaults: describeProperties() carries each [Parameter] field's
+    // C# initializer value (stringified), so the editor seeds the Inspector
+    // with it instead of a zero (see ParameterDefaultProbeScript.cs).
+    {
+        std::vector<PropertyDescriptor> descs = backend.describeProperties("ParameterDefaultProbeScript");
+        auto findDesc = [&](const std::string& n) -> const PropertyDescriptor* {
+            for (const PropertyDescriptor& d : descs)
+                if (d.name == n) return &d;
+            return nullptr;
+        };
+        const PropertyDescriptor* speed = findDesc("Speed");
+        const PropertyDescriptor* count = findDesc("Count");
+        const PropertyDescriptor* flag = findDesc("Flag");
+        const PropertyDescriptor* target = findDesc("Target");
+        check(speed && std::get<float>(scriptPropertyValueFromString(speed->type, speed->defaultValue)) == 3.5f,
+              "describeProperties() reports the float parameter's C# default 3.5");
+        check(count && std::get<int>(scriptPropertyValueFromString(count->type, count->defaultValue)) == 5,
+              "describeProperties() reports the int parameter's C# default 5");
+        check(flag && std::get<bool>(scriptPropertyValueFromString(flag->type, flag->defaultValue)),
+              "describeProperties() reports the bool parameter's C# default true");
+        check(target && target->defaultValue.empty(), "an Entity parameter reports no default");
+    }
 
     Registry registry;
     Entity entity = registry.create();
@@ -146,7 +170,7 @@ int main() {
     lookupRegistry.emplace<Transform>(probe, Transform{});
     lookupRegistry.emplace<ScriptComponent>(probe, ScriptComponent{{}, "FindProbeScript"});
 
-    // Serialized properties: a PropertyProbeScript entity authoring one value per
+    // Parameters: a PropertyProbeScript entity authoring one value per
     // supported type (see PropertyProbeScript.cs), including an EntityRef pointing
     // at the same "Target" entity above by its persistent id (stringified); proves
     // properties are applied before OnCreate runs.
@@ -189,7 +213,7 @@ int main() {
     check(probeTransform.scale.x == 2.0f, "Query.ByTag(\"probe-tag\") resolved both tagged entities");
 
     check(lookupRegistry.get<Transform>(propertyProbe).position.x == 1.0f,
-          "every [Serialized] property (bool/int/float/string/Vector3/EntityRef) was applied before OnCreate ran");
+          "every [Parameter] property (bool/int/float/string/Vector3/EntityRef) was applied before OnCreate ran");
 
     check(lookupRegistry.get<Transform>(sender).position.x == 1.0f,
           "Sender resolved Receiver's live ReceiverProbeScript instance via Entity.GetScript<T>()");
@@ -203,7 +227,7 @@ int main() {
 
     // Reported bug repro: a camera entity driven by CameraControllerSystem
     // (OrbitCameraControllerComponent), plus a FollowerProbeScript entity that
-    // reads the camera's Transform through a [Serialized] Entity field every
+    // reads the camera's Transform through a [Parameter] Entity field every
     // frame, mirroring the user's own testScript.cs exactly. Reported symptom:
     // the follower's copied position is correct on the first frame, then
     // becomes garbage on every subsequent frame.
@@ -325,7 +349,7 @@ int main() {
     retargetScriptSystem.shutdown();
 
     // Null-registry safety: a reported live crash traced to a never-assigned
-    // [Serialized] Entity field (Registry stays IntPtr.Zero, Packed stays 0
+    // [Parameter] Entity field (Registry stays IntPtr.Zero, Packed stays 0
     // when nothing was picked in the Inspector). Every native entry point
     // that takes a registry pointer now checks for null before dereferencing
     // it, so IsValid/Id/GetComponent<T>() all report "invalid" instead of
@@ -424,6 +448,24 @@ int main() {
     check(audioProbeTransform.position.z == 1.0f, "Audio.Spectrum(16) returns 16 values");
 
     audioSystem.shutdown();
+
+    // Entity.Destroy() / Script.Destroy(): the request must reach the native
+    // Aello::Script::SceneCommands channel (the editor drains it; see
+    // DestroyProbeScript.cs which self-destroys in OnCreate).
+    Aello::Script::SceneCommands::instance().clear();
+    Registry destroyRegistry;
+    Entity destroyProbe = destroyRegistry.create();
+    destroyRegistry.emplace<Transform>(destroyProbe, Transform{});
+    destroyRegistry.emplace<ScriptComponent>(destroyProbe, ScriptComponent{{}, "DestroyProbeScript"});
+
+    ScriptSystem destroySystem(destroyRegistry, backend, Input::instance());
+    destroySystem.onWorldLoaded();
+
+    std::vector<Entity> destroyRequests = Aello::Script::SceneCommands::instance().takeDestroyRequests();
+    check(std::find(destroyRequests.begin(), destroyRequests.end(), destroyProbe) != destroyRequests.end(),
+          "a C# script calling Destroy() enqueues its entity in SceneCommands");
+
+    destroySystem.shutdown();
 
     // Reload regression: rebuilding a script project at the same assembly path
     // must be read fresh, not served from a stale already-loaded assembly (the

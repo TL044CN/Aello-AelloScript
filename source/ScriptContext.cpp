@@ -10,6 +10,8 @@
  */
 #include "Aello_Script/ScriptContext.hpp"
 
+#include "Aello_Script/SceneCommands.hpp"
+
 #include <Aello/Core/Audio.hpp>
 #include <Aello/Core/Exceptions.hpp>
 #include <Aello/ECS/Registry.hpp>
@@ -36,6 +38,22 @@ Input& ScriptContext::input() const {
 
 Audio& ScriptContext::audio() const {
     return Aello::Audio::instance();
+}
+
+void ScriptContext::destroy(Entity entity) const {
+    SceneCommands::instance().requestDestroy(entity);
+}
+
+void ScriptContext::destroySelf() const {
+    SceneCommands::instance().requestDestroy(mEntity);
+}
+
+void ScriptContext::setTint(Entity entity, const glm::vec3& color) const {
+    SceneCommands::instance().requestTint(entity, color);
+}
+
+void ScriptContext::setMaterialFrame(Entity entity, int index) const {
+    SceneCommands::instance().requestMaterialFrame(entity, index);
 }
 
 float ScriptContext::deltaTime() const {

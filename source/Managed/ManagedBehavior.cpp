@@ -35,10 +35,9 @@ const ManagedEntryPoints& entryPoints() {
     return ManagedRuntime::instance().entryPoints();
 }
 
-/// @brief Push one authored ScriptProperty onto a live managed instance,
-///        resolving an EntityRef's authored (stringified) persistent id
-///        against `registry` first; see ManagedBehavior::onCreate() for
-///        when this runs
+/// @brief Applies one authored ScriptProperty to a live managed instance
+/// @details For an EntityRef, it resolves the stringified persistent id against
+///          `registry` first.
 void applyProperty(void* handle, const ScriptProperty& property, Registry& registry) {
     const ManagedEntryPoints& api = entryPoints();
     int applied = 0;

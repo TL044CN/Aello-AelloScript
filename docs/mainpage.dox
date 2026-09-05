@@ -6,15 +6,14 @@
  *
  * @mainpage Aello_Script
  *
- * A backend-agnostic scripting seam for the Aello ECS: a `ScriptComponent` names
- * a behavior, a per-frame `ScriptSystem` runs its lifecycle
- * (`onCreate`/`onUpdate`/`onDestroy`/`onCollision`), and an `IScriptBackend`
- * supplies the behavior instances. The `NativeScriptBackend` resolves names to
- * C++ classes registered through `BehaviorRegistry`; the `ManagedScriptBackend`
- * resolves them to C# `Script` subclasses running in an embedded CoreCLR host,
- * behind the same `IScriptBackend` interface.
+ * A backend-agnostic scripting seam for the Aello ECS. A `ScriptComponent` names
+ * a behavior. A per-frame `ScriptSystem` runs its lifecycle hooks: `onCreate`,
+ * `onUpdate`, `onDestroy`, and `onCollision`. An `IScriptBackend` supplies the
+ * behavior instances. `NativeScriptBackend` resolves names to C++ classes
+ * registered through `BehaviorRegistry`. `ManagedScriptBackend` resolves them
+ * to C# `Script` subclasses in an embedded CoreCLR host, behind the same
+ * `IScriptBackend` interface.
  *
  * The C# gameplay scripting API (`Aello.Scripting.dll`) and its "writing a
- * script" guide are documented as their own Doxygen set; see the
- * documentation index.
+ * script" guide are a separate Doxygen set. See the documentation index.
  */

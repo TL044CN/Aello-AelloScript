@@ -19,10 +19,9 @@ namespace Aello::Script {
 
 class IScriptBehavior;
 
-/// @brief The v1 backend: a script name is a BehaviorRegistry key naming a C++
+/// @brief Resolves a script name as a BehaviorRegistry key that names a C++
 ///        IScriptBehavior subclass
-/// @details Stateless and cheap - hold it as a plain member. load()/reload()/
-///          unload() are the inherited no-ops.
+/// @details Stateless. Hold it as a plain member.
 /// @ingroup cpp_api
 class NativeScriptBackend final : public IScriptBackend {
 public:

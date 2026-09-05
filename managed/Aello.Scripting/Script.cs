@@ -2,11 +2,7 @@ using Aello.Internal;
 
 namespace Aello;
 
-//! @ingroup csharp_entity_systems
-/// <summary>
-/// Base class for every C# gameplay behavior. Attach one to an entity by putting
-/// its type name in the entity's <c>Script</c> component.
-/// </summary>
+/// <summary>Base class for a gameplay behavior attached to an entity.</summary>
 public abstract class Script
 {
     /// <summary>The entity this behavior is attached to.</summary>
@@ -17,6 +13,10 @@ public abstract class Script
 
     /// <summary>Looks up other entities in the same world by id, name, or tag. See <see cref="Aello.Query"/>.</summary>
     protected Query Query => new Query(Entity.Registry);
+
+    /// <summary>Queue this script's entity for destruction.</summary>
+    /// <remarks>The entity is destroyed after the current physics step. OnDestroy still runs.</remarks>
+    protected void Destroy() => Entity.Destroy();
 
     /// <summary>Called once, before the first <see cref="OnUpdate"/>.</summary>
     protected virtual void OnCreate() { }
@@ -38,16 +38,14 @@ public abstract class Script
     internal void InvokeDestroy() => OnDestroy();
 }
 
-/// <summary>
-/// Optional: give a <see cref="Script"/> subclass a stable name to reference it
-/// by, independent of its namespace/type name.
-/// </summary>
+/// <summary>Assign a stable name to a Script subclass.</summary>
+/// <remarks>This name is shown in the entity inspector instead of the type name.</remarks>
 [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = false)]
 public sealed class ScriptNameAttribute : System.Attribute
 {
-    /// <summary>The stable name the entity's Script component's picker shows.</summary>
+    /// <summary>The assigned script name.</summary>
     public string Name { get; }
 
-    /// <param name="name">The stable name to use instead of the type's own name.</param>
+    /// <param name="name">The name to use in the editor.</param>
     public ScriptNameAttribute(string name) => Name = name;
 }

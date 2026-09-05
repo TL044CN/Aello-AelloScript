@@ -13,7 +13,7 @@ namespace TestScripts;
 /// </summary>
 public class TransformDirectionsProbeScript : Script
 {
-    [Serialized] public Entity mCamera;
+    [Parameter] public Entity mCamera;
 
     protected override void OnCreate()
     {
@@ -33,8 +33,6 @@ public class TransformDirectionsProbeScript : Script
                            MathF.Abs(Vector3.Dot(forward, up)) < 0.001f &&
                            MathF.Abs(Vector3.Dot(right, up)) < 0.001f && MathF.Abs(forward.Length() - 1f) < 0.001f;
 
-        // The camera orbits the world origin by default, so "toward the
-        // target" from the camera's own position is the expected look direction.
         Vector3 towardTarget = Vector3.Normalize(-cameraTransform.Position);
         bool forwardMatchesLookDirection = Vector3.Dot(forward, towardTarget) > 0.999f;
 

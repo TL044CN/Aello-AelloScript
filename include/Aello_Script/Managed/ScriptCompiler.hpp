@@ -1,7 +1,7 @@
 /**
  * @file ScriptCompiler.hpp
  * @author Shodan
- * @brief Builds a C# project to a .NET assembly by shelling out to `dotnet build`
+ * @brief Builds a C# project to a .NET assembly with `dotnet build`
  * @version 0.1
  * @date 2026-09-04
  *
@@ -22,10 +22,10 @@ struct Result {
     std::string log; ///< Combined stdout+stderr of `dotnet build`
 };
 
-/// @brief `dotnet build <csproj> -c Release -o <outputDir>`
+/// @brief Runs `dotnet build <csproj> -c Release -o <outputDir>`
 /// @param csprojPath The C# project file
-/// @param outputDir Where the built assembly + runtimeconfig.json are written
-/// @return The build result (success flag + captured output)
+/// @param outputDir Where the built assembly and runtimeconfig.json are written
+/// @return The build result: success flag and captured output
 Result build(const std::filesystem::path& csprojPath, const std::filesystem::path& outputDir);
 
 } // namespace Aello::Script::ScriptCompiler

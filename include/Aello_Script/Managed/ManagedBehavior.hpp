@@ -17,10 +17,8 @@
 namespace Aello::Script {
 
 /// @brief Bridges the four IScriptBehavior hooks to a managed Script object
-/// @details Holds an opaque managed handle (a GCHandle). The managed object is
-///          created lazily in onCreate() (that hook has the registry + entity via
-///          its ScriptContext); every subsequent hook marshals through
-///          ManagedRuntime's entry points.
+/// @details Holds an opaque managed handle. onCreate() creates the managed
+///          object. Every later hook goes through ManagedRuntime's entry points.
 /// @ingroup cpp_api
 class ManagedBehavior final : public IScriptBehavior {
 private:
@@ -28,8 +26,8 @@ private:
     void* mHandle = nullptr;
 
 public:
-    /// @param managedTypeName The C# type name (a Script subclass), validated by
-    ///        ManagedScriptBackend before this is constructed
+    /// @param managedTypeName The C# type name (a Script subclass).
+    ///        ManagedScriptBackend validates it before construction.
     explicit ManagedBehavior(std::string managedTypeName);
     ~ManagedBehavior() override;
 

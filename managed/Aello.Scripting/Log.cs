@@ -2,8 +2,7 @@ using Aello.Internal;
 
 namespace Aello;
 
-//! @ingroup csharp_api
-/// <summary>Writes to the engine log under the "Script" category.</summary>
+/// <summary>Write messages to the engine log.</summary>
 public sealed class Log
 {
     private Log() { }

@@ -23,14 +23,10 @@ class IScriptAsset;
 class IScriptBehavior;
 
 /// @brief The CoreCLR script backend
-/// @details Point it at a game assembly (an IScriptAsset built from the
-///          project's .csproj) with setScriptAsset(), which loads it right
-///          away (not deferred to the next load() call) so behaviorNames()/
-///          describeProperties() are available for the editor Inspector
-///          immediately, without needing to enter Play first. create()
-///          returns a ManagedBehavior for any name that resolves to a Script
-///          subclass in that assembly, nullptr otherwise (so a CompositeScriptBackend
-///          can fall through to the native backend).
+/// @details Call setScriptAsset() with a game assembly. It loads the assembly at
+///          once, so behaviorNames() and describeProperties() work before Play.
+///          create() returns a ManagedBehavior for a name that resolves to a
+///          Script subclass in that assembly, or nullptr otherwise.
 /// @ingroup cpp_api
 class ManagedScriptBackend final : public IScriptBackend {
 private:
@@ -38,11 +34,10 @@ private:
     bool mAssemblyLoaded = false;
 
 public:
-    /// @brief Set the game script assembly and load it immediately
-    /// @param asset The script asset (its assemblyPath() is what gets loaded)
-    /// @throws Exceptions::AelloException if the CoreCLR host itself fails to
-    ///         start (e.g. no .NET runtime installed); a build/compile
-    ///         failure in `asset` itself is not thrown, just logged (see load())
+    /// @brief Sets the game script assembly and loads it at once
+    /// @param asset The script asset. Its assemblyPath() is loaded.
+    /// @throws Exceptions::AelloException if the CoreCLR host fails to start. A
+    ///         build failure in `asset` is logged, not thrown.
     void setScriptAsset(std::shared_ptr<IScriptAsset> asset);
 
     void load() override;
@@ -55,7 +50,7 @@ public:
     /// @return The names, empty if no assembly is loaded yet
     std::vector<std::string> behaviorNames() const;
 
-    /// @brief A behavior's [Serialized] fields, for the editor's per-script
+    /// @brief A behavior's [Parameter] fields, for the editor's per-script
     ///        property editor, independent of any particular entity
     /// @param behaviorName A name from behaviorNames()
     /// @return The descriptors, empty if no assembly is loaded yet or the name

@@ -3,19 +3,19 @@ using Aello;
 
 namespace TestScripts;
 
-/// <summary>Exercises [Serialized] fields - the property-application smoke test.</summary>
+/// <summary>Exercises [Parameter] fields, the property-application smoke test.</summary>
 /// <remarks>
 /// Signals whether its authored values arrived before OnCreate ran by writing
 /// them into its own Transform, the same convention FindProbeScript uses.
 /// </remarks>
 public class PropertyProbeScript : Script
 {
-    [Serialized] public bool FlagValue;
-    [Serialized] public int CountValue;
-    [Serialized] public float SpeedValue;
-    [Serialized] public string LabelValue = "";
-    [Serialized] public Vector3 OffsetValue;
-    [Serialized] public Entity TargetValue;
+    [Parameter] public bool FlagValue;
+    [Parameter] public int CountValue;
+    [Parameter] public float SpeedValue;
+    [Parameter] public string LabelValue = "";
+    [Parameter] public Vector3 OffsetValue;
+    [Parameter] public Entity TargetValue;
 
     protected override void OnCreate()
     {

@@ -4,12 +4,7 @@ using Aello.Internal;
 
 namespace Aello;
 
-//! @ingroup csharp_entity_components
-/// <summary>
-/// A live view over a native <c>Aello::Transform</c> (position vec3, orientation
-/// quat, scale vec3; 40 bytes, glm layout). A <c>ref struct</c> so it can't
-/// outlive the hook call that produced it.
-/// </summary>
+/// <summary>Live access to an entity's Transform component.</summary>
 public readonly ref struct TransformRef : INativeComponentRef<TransformRef>
 {
     private readonly unsafe Layout* _ptr;
@@ -52,12 +47,7 @@ public readonly ref struct TransformRef : INativeComponentRef<TransformRef>
         set => _ptr->Scale = value;
     }
 
-    /// <summary>
-    /// The entity's local -Z axis in world space (the engine's own forward
-    /// convention; matches ICamera::getForward(), so a camera entity's
-    /// Forward always points the way it's actually looking, mouse-look
-    /// included).
-    /// </summary>
+    /// <summary>The entity's forward direction in world space.</summary>
     public unsafe Vector3 Forward => Vector3.Transform(-Vector3.UnitZ, Rotation);
 
     /// <summary>The entity's local +X axis in world space.</summary>

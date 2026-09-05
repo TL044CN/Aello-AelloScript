@@ -36,12 +36,10 @@ class ScriptContext;
 
 /// @brief Owns one IScriptBehavior per ScriptComponent entity and runs their
 ///        lifecycle each frame
-/// @details Borrows the registry, backend and input - like Physics::PhysicsWorld,
-///          this is non-movable and constructed in place (e.g. std::optional::
-///          emplace). The owner's per-frame contract: update() before it steps
-///          physics, then dispatchCollisions() with that step's contacts, then
-///          shutdown() when play stops. See the update-ordering section of the
-///          scripting design.
+/// @details This class borrows the registry, the backend, and the input. It is
+///          non-movable. Construct it in place. Per frame, the owner calls
+///          update() before it steps physics, then dispatchCollisions() with
+///          that step's contacts. The owner calls shutdown() when play stops.
 /// @ingroup entity_systems
 class ScriptSystem {
 private:
@@ -75,19 +73,20 @@ public:
     ScriptSystem(ScriptSystem&&) = delete;
     ScriptSystem& operator=(ScriptSystem&&) = delete;
 
-    /// @brief Instantiate a behavior for every current ScriptComponent entity and
-    ///        call onCreate() - safe to call more than once (idempotent)
+    /// @brief Instantiates a behavior for every current ScriptComponent entity
+    ///        and calls onCreate()
+    /// @details Safe to call more than once.
     void onWorldLoaded();
 
-    /// @brief Re-sync instances against the registry, then call onUpdate() on all
-    /// @param deltaTime Seconds since the last update (the caller should clamp it)
+    /// @brief Re-syncs instances against the registry, then calls onUpdate() on each
+    /// @param deltaTime Seconds since the last update. The caller should clamp it.
     void update(float deltaTime);
 
-    /// @brief Call onCollision() for every behavior whose entity is in a contact
-    /// @param contacts This frame's contacts, straight from PhysicsWorld::getContacts()
+    /// @brief Calls onCollision() for every behavior whose entity is in a contact
+    /// @param contacts This frame's contacts from PhysicsWorld::getContacts()
     void dispatchCollisions(std::span<const Physics::Contact> contacts);
 
-    /// @brief Call onDestroy() on every live behavior and drop them all
+    /// @brief Calls onDestroy() on every live behavior and drops them all
     void shutdown();
 };
 

@@ -21,7 +21,7 @@ namespace Aello::Script::ScriptCompiler {
 
 namespace {
 
-/// @brief Single-quote a string for safe interpolation into a shell command line
+/// @brief Single-quotes a string for safe use in a shell command line
 std::string shellQuote(const std::string& text) {
     std::string quoted = "'";
     for (char c : text) {

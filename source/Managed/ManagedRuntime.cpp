@@ -11,6 +11,7 @@
 #include "Aello_Script/Managed/ManagedRuntime.hpp"
 
 #include "Aello_Script/Managed/ManagedScriptHandleComponent.hpp"
+#include "Aello_Script/SceneCommands.hpp"
 
 #include <Aello/Core/Audio.hpp>
 #include <Aello/Core/Exceptions.hpp>
@@ -54,15 +55,9 @@ Entity unpackEntity(uint64_t packed) {
     return Entity{static_cast<uint32_t>(packed & 0xFFFFFFFFu), static_cast<uint32_t>(packed >> 32)};
 }
 
-// --- the native callbacks handed to managed code -------------------------------
-
-/// @brief Every native entry point below takes a `void* registry` handed back
-///        a C# Entity struct; a default/never-assigned Entity (e.g. a
-///        `[Serialized] Entity` field left unset in the Inspector) carries a
-///        null registry pointer, not a special sentinel, so every one of
-///        these must check for that BEFORE dereferencing it; a script
-///        checking `.IsValid` first must not crash finding out the entity
-///        isn't valid
+/// @brief The packed value for an invalid entity
+/// @note Every native entry point below can get a null `registry` from an unset
+///       C# Entity, so each one checks for null before it dereferences.
 uint64_t invalidPacked() {
     return packEntity(Entity::ceInvalidIndex, 0);
 }
@@ -128,7 +123,7 @@ void* nativeGetComponentByTag(void* registry, uint64_t entity, const char* utf8T
     return entry->tryGetLiveErased(*static_cast<Registry*>(registry), unpackEntity(entity));
 }
 
-/// @brief Find `field` among `entry`'s reflected fields, restricted to `kind`
+/// @brief Finds `field` among `entry`'s reflected fields, restricted to `kind`
 const ErasedField* findErasedField(const ComponentRegistryEntry& entry, std::string_view field,
                                    ErasedField::Kind kind) {
     for (const ErasedField& candidate : entry.fields) {
@@ -137,11 +132,10 @@ const ErasedField* findErasedField(const ComponentRegistryEntry& entry, std::str
     return nullptr;
 }
 
-/// @brief Resolve `entity`'s live `utf8Tag` component, then find its
-///        reflected `utf8Field` field restricted to `kind`, in one call -
-///        shared by every getComponent*Field/setComponent*Field entry point
-/// @return A pointer to the field's live storage inside the component, or
-///         null if the registry/tag/entity/field/kind don't all resolve
+/// @brief Resolves `entity`'s live `utf8Tag` component, then finds its
+///        reflected `utf8Field` field of `kind`
+/// @return A pointer to the field's live storage in the component, or null if
+///         the registry, tag, entity, field, or kind does not resolve
 std::byte* resolveComponentField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
                                  const char* utf8Field, int fieldLength, ErasedField::Kind kind) {
     if (not registry) return nullptr;
@@ -387,7 +381,20 @@ int nativeAudioSpectrum(float* outBins, int numBins) {
     return written;
 }
 
-// --- hostfxr loading ----------------------------------------------------------
+void nativeDestroyEntity(void* registry, uint64_t entity) {
+    if (not registry) return;
+    SceneCommands::instance().requestDestroy(unpackEntity(entity));
+}
+
+void nativeRenderSetTint(void* registry, uint64_t entity, float x, float y, float z) {
+    if (not registry) return;
+    SceneCommands::instance().requestTint(unpackEntity(entity), glm::vec3(x, y, z));
+}
+
+void nativeRenderSetMaterialFrame(void* registry, uint64_t entity, int index) {
+    if (not registry) return;
+    SceneCommands::instance().requestMaterialFrame(unpackEntity(entity), index);
+}
 
 struct HostFxr {
     hostfxr_initialize_for_runtime_config_fn initForConfig = nullptr;
@@ -421,7 +428,6 @@ HostFxr loadHostFxr() {
 load_assembly_and_get_function_pointer_fn getLoadAssembly(const HostFxr& host, const std::string& runtimeConfigPath) {
     hostfxr_handle context = nullptr;
     int rc = host.initForConfig(runtimeConfigPath.c_str(), nullptr, &context);
-    // 0 = Success, 1 = Success_HostAlreadyInitialized, 2 = Success_DifferentRuntimeProperties
     if (rc > 2 || context == nullptr) {
         if (context) host.close(context);
         throw Exceptions::AelloException("ManagedRuntime: hostfxr_initialize_for_runtime_config('" + runtimeConfigPath +
@@ -498,6 +504,8 @@ void ManagedRuntime::ensureStarted() {
         loadAssembly, assembly, "DescribePropertyCount");
     mEntryPoints.describePropertyAt =
         resolveEntryPoint<decltype(mEntryPoints.describePropertyAt)>(loadAssembly, assembly, "DescribePropertyAt");
+    mEntryPoints.describeParameterDefault = resolveEntryPoint<decltype(mEntryPoints.describeParameterDefault)>(
+        loadAssembly, assembly, "DescribeParameterDefault");
     mEntryPoints.setPropertyBool =
         resolveEntryPoint<decltype(mEntryPoints.setPropertyBool)>(loadAssembly, assembly, "SetPropertyBool");
     mEntryPoints.setPropertyInt =
@@ -548,6 +556,9 @@ void ManagedRuntime::ensureStarted() {
     mNativeApi.audioResumeVoice = &nativeAudioResumeVoice;
     mNativeApi.audioSetVoiceVolume = &nativeAudioSetVoiceVolume;
     mNativeApi.audioSpectrum = &nativeAudioSpectrum;
+    mNativeApi.destroyEntity = &nativeDestroyEntity;
+    mNativeApi.renderSetTint = &nativeRenderSetTint;
+    mNativeApi.renderSetMaterialFrame = &nativeRenderSetMaterialFrame;
     mEntryPoints.initialize(&mNativeApi);
 
     mStarted = true;

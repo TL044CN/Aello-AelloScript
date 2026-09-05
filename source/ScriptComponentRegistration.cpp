@@ -38,30 +38,8 @@ ScriptProperty parseProperty(xmlNode& element) {
     property.name = Xml::requiredAttribute<std::string>(element, "name");
     property.type = Xml::enumValue<ScriptPropertyType>(Xml::requiredAttribute<std::string>(element, "type"),
                                                        ceTypeNames, "Script <Property> type");
-    std::string rawValue = Xml::requiredAttribute<std::string>(element, "value");
-
-    switch (property.type) {
-    case ScriptPropertyType::Bool:
-        property.value = (rawValue == "true" || rawValue == "1");
-        break;
-    case ScriptPropertyType::Int:
-        property.value = std::stoi(rawValue);
-        break;
-    case ScriptPropertyType::Float:
-        property.value = std::stof(rawValue);
-        break;
-    case ScriptPropertyType::String:
-    case ScriptPropertyType::EntityRef:
-        property.value = rawValue;
-        break;
-    case ScriptPropertyType::Vector3: {
-        glm::vec3 vector{};
-        std::istringstream stream(rawValue);
-        stream >> vector.x >> vector.y >> vector.z;
-        property.value = vector;
-        break;
-    }
-    }
+    property.value =
+        scriptPropertyValueFromString(property.type, Xml::requiredAttribute<std::string>(element, "value"));
     return property;
 }
 
@@ -109,12 +87,9 @@ void writePropertiesXml(xmlNode& element, const EntityData& data) {
     }
 }
 
-/// @brief ScriptComponent isn't AELLO_COMPONENT-marked (see its own doc
-///        comment), so AelloMetagen never auto-registers it; this static
-///        initializer does so by hand, starting from the same
-///        makeComponentRegistryEntry<T>() every auto-registered component
-///        uses, then attaching the <Property> child read/write/schema
-///        callbacks the generic path leaves null for every other component
+/// @brief Registers ScriptComponent by hand, since it is not AELLO_COMPONENT-marked
+/// @details Adds <Property> child XML read, write, and schema callbacks to the
+///          standard reflected entry.
 struct ScriptComponentRegistrar {
     ScriptComponentRegistrar() {
         ComponentRegistryEntry entry = makeComponentRegistryEntry<ScriptComponent>("Script");

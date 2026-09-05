@@ -4,11 +4,7 @@ using Aello.Internal;
 
 namespace Aello;
 
-//! @ingroup csharp_entity_components
-/// <summary>
-/// A live view over a native <c>Aello::Physics::RigidBody</c>. v2 exposes only
-/// the linear velocity. A <c>ref struct</c>: do not store it past a hook call.
-/// </summary>
+/// <summary>Live access to a RigidBody component.</summary>
 public readonly ref struct RigidBodyRef : INativeComponentRef<RigidBodyRef>
 {
     private readonly unsafe Layout* _ptr;
@@ -17,7 +13,6 @@ public readonly ref struct RigidBodyRef : INativeComponentRef<RigidBodyRef>
     private struct Layout
     {
         public Vector3 Velocity;
-        // inverseMass, restitution, drag, useGravity follow but aren't exposed yet
     }
 
     internal unsafe RigidBodyRef(void* ptr) => _ptr = (Layout*)ptr;

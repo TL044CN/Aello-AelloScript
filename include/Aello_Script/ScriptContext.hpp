@@ -13,6 +13,8 @@
 #include <Aello/Core/Logger.hpp>
 #include <Aello/ECS/Entity.hpp>
 
+#include <glm/vec3.hpp>
+
 #include <string_view>
 
 namespace Aello::ECS {
@@ -33,11 +35,10 @@ struct RigidBody;
 
 namespace Aello::Script {
 
-/// @brief What a behavior can reach from inside onCreate/onUpdate/onCollision/
-///        onDestroy
-/// @details Constructed fresh on the stack by ScriptSystem for each hook call -
-///          it only holds references, so this is cheap. The transform()/
-///          rigidBody() accessors act on the behavior's own entity.
+/// @brief What a behavior can reach from inside its hooks
+/// @details ScriptSystem builds a fresh one on the stack for each hook call. It
+///          holds only references. transform() and rigidBody() act on the
+///          behavior's own entity.
 /// @ingroup cpp_api
 class ScriptContext {
 private:
@@ -70,6 +71,27 @@ public:
     /// @brief The audio facade, for playing sound clips by AssetId/path
     /// @return The Audio singleton
     Audio& audio() const;
+
+    /// @brief Requests that an entity is destroyed after this frame's script
+    ///        and physics work
+    /// @param entity The entity to destroy
+    void destroy(Entity entity) const;
+
+    /// @brief Requests that this behavior's own entity is destroyed
+    void destroySelf() const;
+
+    /// @brief Queues a retint of an entity's renderable (RSprite/RMesh)
+    /// @details Drained after the physics step.
+    /// @param entity The entity whose renderable to retint
+    /// @param color Linear RGB multiplier (1,1,1 = untinted)
+    void setTint(Entity entity, const glm::vec3& color) const;
+
+    /// @brief Queues a switch of an entity's renderable to frame `index` of the
+    ///        atlas Line its material binds to AlbedoMap
+    /// @details Drained after the physics step.
+    /// @param entity The entity whose renderable to reframe
+    /// @param index Zero-based frame index into the Line
+    void setMaterialFrame(Entity entity, int index) const;
 
     /// @brief Seconds since the last update
     /// @return The delta time

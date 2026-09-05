@@ -3,8 +3,7 @@ using Aello.Internal;
 
 namespace Aello;
 
-//! @ingroup csharp_api
-/// <summary>Polled keyboard/mouse state. Key codes are raw GLFW values (see <see cref="Key"/>).</summary>
+/// <summary>Query polled keyboard and mouse state.</summary>
 public static class Input
 {
     /// <summary>Whether a key is currently held down.</summary>
@@ -31,8 +30,7 @@ public static class Input
     }
 }
 
-//! @ingroup csharp_api
-/// <summary>GLFW key codes, mirroring AelloScript's native BuiltinBehaviors.cpp.</summary>
+/// <summary>GLFW key code constants.</summary>
 public sealed class Key
 {
     private Key() { }

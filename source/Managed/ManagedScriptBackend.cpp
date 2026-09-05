@@ -79,10 +79,15 @@ std::vector<PropertyDescriptor> ManagedScriptBackend::describeProperties(const s
     std::vector<PropertyDescriptor> descriptors;
     descriptors.reserve(static_cast<std::size_t>(std::max(count, 0)));
     char buffer[256];
+    char defaultBuffer[256];
     for (int i = 0; i < count; ++i) {
         int typeTag = 0;
-        if (api.describePropertyAt(behaviorName.c_str(), i, buffer, sizeof(buffer), &typeTag))
-            descriptors.push_back(PropertyDescriptor{buffer, static_cast<ScriptPropertyType>(typeTag)});
+        if (not api.describePropertyAt(behaviorName.c_str(), i, buffer, sizeof(buffer), &typeTag)) continue;
+        std::string defaultValue;
+        if (api.describeParameterDefault(behaviorName.c_str(), i, defaultBuffer, sizeof(defaultBuffer)))
+            defaultValue = defaultBuffer;
+        descriptors.push_back(
+            PropertyDescriptor{buffer, static_cast<ScriptPropertyType>(typeTag), std::move(defaultValue)});
     }
     return descriptors;
 }

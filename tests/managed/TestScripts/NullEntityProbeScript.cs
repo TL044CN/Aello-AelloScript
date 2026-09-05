@@ -4,7 +4,7 @@ using Aello;
 namespace TestScripts;
 
 /// <summary>
-/// Exercises every Entity accessor on a never-assigned [Serialized] Entity
+/// Exercises every Entity accessor on a never-assigned [Parameter] Entity
 /// field (Registry = IntPtr.Zero, the exact shape a script author gets by
 /// simply not picking anything in the Inspector). This used to crash the
 /// whole engine: the native side dereferenced the null registry pointer
@@ -12,7 +12,7 @@ namespace TestScripts;
 /// </summary>
 public class NullEntityProbeScript : Script
 {
-    [Serialized] public Entity mUnassigned;
+    [Parameter] public Entity mUnassigned;
 
     protected override void OnCreate()
     {

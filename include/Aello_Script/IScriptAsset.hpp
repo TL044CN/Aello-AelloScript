@@ -20,11 +20,8 @@ class ResourceManager;
 
 namespace Aello::Script {
 
-/// @brief A game's scripting assembly, sourced from a `.csproj` (built via
-///        `dotnet build` on load/reload) or a prebuilt `.dll`
-/// @details Registered with AssetTypeRegistry from a file-scope static in
-///          AssetTypeRegistrations.cpp, so `ResourceManager::loadAny(".../Game.csproj")`
-///          works whenever AelloScript and AelloEngine are linked together.
+/// @brief A game scripting assembly, from a `.csproj` or a prebuilt `.dll`
+/// @details A `.csproj` is built with `dotnet build` on load and reload.
 ///          ManagedScriptBackend loads assemblyPath() into the CoreCLR runtime.
 /// @ingroup cpp_api
 class IScriptAsset final : public Aello::IAsset {
@@ -36,14 +33,14 @@ private:
 
 public:
     /// @param path A `.csproj` or a `.dll`
-    /// @param resourceManager Unused today - present so ResourceManager::load()
-    ///        picks the (path, ResourceManager&) constructor shape
+    /// @param resourceManager Unused. It makes ResourceManager::load() pick the
+    ///        (path, ResourceManager&) constructor.
     IScriptAsset(std::filesystem::path path, ResourceManager& resourceManager);
 
     void reload() override;
     bool isModified() const override;
 
-    /// @brief The built (or, for a `.dll` source, the source) .NET assembly
+    /// @brief The built .NET assembly, or the source `.dll` itself
     /// @return The assembly path
     const std::filesystem::path& assemblyPath() const;
 };

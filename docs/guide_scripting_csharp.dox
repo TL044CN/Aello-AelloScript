@@ -11,15 +11,13 @@
  * @tableofcontents
  *
  * @section aello_script_guide_csharp_page_overview Overview
- * A gameplay script is a C# class deriving from `Aello.Script`, compiled as part
- * of a project's `scripts/*.csproj` and attached to an entity by name through its
- * `ScriptComponent`. The C++ `ScriptSystem` drives every attached script's
- * lifecycle each frame while Play is running; `Aello.Internal.Bridge` is the
- * native/managed dispatch surface underneath, not something a script author
- * calls directly.
+ * A gameplay script is a C# class that derives from `Aello.Script`. It is
+ * compiled as part of a project's `scripts/*.csproj`. You attach it to an entity
+ * by name through the entity's `ScriptComponent`. The C++ `ScriptSystem` runs
+ * every attached script's lifecycle each frame while Play is running.
  *
  * @section aello_script_guide_csharp_page_writing Writing a script
- * Derive from `Aello.Script` and override the lifecycle hooks it needs:
+ * Derive from `Aello.Script` and override the lifecycle hooks you need:
  * @code{.cs}
  * using Aello;
  *
@@ -38,40 +36,39 @@
  *     }
  * }
  * @endcode
- * All four hooks default to a no-op, so a script only implements the ones it
+ * Every hook has a default no-op body, so a script implements only the ones it
  * needs:
  * - `OnCreate()`: once, before this instance's first `OnUpdate`.
- * - `OnUpdate(float deltaTime)`: every playing frame, before physics steps.
+ * - `OnUpdate(float deltaTime)`: every playing frame, before the physics step.
  * - `OnCollision(Entity other)`: once per contact this entity is in, after the
  *   physics step resolves it.
  * - `OnDestroy()`: when the component or entity is removed, or Play stops.
  *
  * `Entity` and `Time` (seconds since the script system started this Play
  * session) are set before `OnCreate` runs and stay valid for the instance's
- * whole lifetime.
+ * whole life.
  *
  * @section aello_script_guide_csharp_page_entity Entity and components
- * `Entity.Transform` returns a `TransformRef`: a live view over the entity's
- * position, rotation, and scale, readable and writable directly.
- * `Forward`/`Right`/`Up` derive the entity's local -Z/+X/+Y axes in world
- * space from its current rotation (read-only, computed on access, not stored
- * fields); on a camera entity these always reflect wherever its controller's
- * mouse-look/orbit has it actually facing right now. A common pattern:
- * flatten a camera's `Forward`/`Right` onto the XZ plane to drive another
- * entity's WASD movement relative to the camera, ignoring its pitch.
- * `Entity.GetComponent<T>()` returns a live view of any other native
- * component type the SDK exposes a Ref for; today `RigidBodyRef` (just its
- * linear `Velocity`), `OrbitCameraControllerRef`/`ThirdPersonCameraControllerRef`
- * (`Target`/`Distance` live, `Yaw`/`Pitch` initial-only), and
- * `FPSCameraControllerRef` (`MoveSpeed`/`LookSensitivity`). Always check the
- * result's own `IsValid` before reading/writing through it, since the entity
- * may not actually have that component.
- * @note `TransformRef` and `RigidBodyRef` are `ref struct`s wrapping a
- *       pointer into native memory that a Registry mutation can invalidate.
- *       Fetch a fresh one every time you need it; never store one in a field
- *       or across an `await`. The camera-controller Refs hold no such pointer
- *       (they re-read through the entity on every access), so they're safe to
- *       store, but still re-fetch with `GetComponent<T>()` after a frame boundary.
+ * `Entity.Transform` returns a `TransformRef`: a live view of the entity's
+ * position, rotation, and scale. You can read and write it directly.
+ * `Forward`, `Right`, and `Up` are the entity's local -Z, +X, and +Y axes in
+ * world space, computed from its current rotation. They are read-only. On a
+ * camera entity they follow wherever its controller has it facing now.
+ * `Entity.GetComponent<T>()` returns a live view of another native component
+ * type that the SDK exposes a Ref for:
+ * - `RigidBodyRef`: linear `Velocity`.
+ * - `OrbitCameraControllerRef`, `ThirdPersonCameraControllerRef`: `Target` and
+ *   `Distance` are live. `Yaw` and `Pitch` are initial-only.
+ * - `FPSCameraControllerRef`: `MoveSpeed` and `LookSensitivity`.
+ *
+ * Check the result's `IsValid` before you read or write through it. The entity
+ * may not have that component.
+ * @note `TransformRef` and `RigidBodyRef` are `ref struct`s that wrap a pointer
+ *       into native memory. A Registry mutation can invalidate that pointer.
+ *       Fetch a fresh one each time you need it. Never store one in a field or
+ *       across an `await`. The camera-controller Refs hold no such pointer, so
+ *       you can store them, but still re-fetch with `GetComponent<T>()` after a
+ *       frame boundary.
  * @code{.cs}
  * protected override void OnUpdate(float deltaTime)
  * {
@@ -83,19 +80,18 @@
  *
  * @section aello_script_guide_csharp_page_lookup Finding other entities
  * `Entity.IsValid` reports whether a handle still refers to a live entity.
- * `Entity.Id` is that entity's persistent id (stable across saves/reloads,
- * assigned automatically to every entity a World instantiates; unlike a
- * name, it's never 0 for one of those). `Script.Query` looks up other
- * entities, three ways, all returning `null`/empty if nothing matches:
- * - `Query.ById(ulong id)`: by persistent id, always works, since every
- *   entity instantiated from a World has one.
- * - `Query.ByName(string name)`: by name, only finds entities that have a
- *   `Name` component explicitly added in the Inspector (Add Component > Name).
- *   Not every entity has one, but the Inspector enforces that authored names
- *   are unique, so a match is unambiguous.
- * - `Query.ByTag(string tag) -> List<Entity>`: every entity that has a `Tags`
- *   component (Add Component > Tags, a space-separated list) including it;
- *   unlike names, tags aren't unique, so more than one entity can match.
+ * `Entity.Id` is that entity's persistent id. It is stable across saves and
+ * reloads. Every entity that a World instantiates has one, and it is never 0.
+ * `Script.Query` looks up other entities three ways. Each one returns `null` or
+ * an empty list if nothing matches:
+ * - `Query.ById(ulong id)`: by persistent id. Always works for an entity from a
+ *   World.
+ * - `Query.ByName(string name)`: by name. Finds only entities with a `Name`
+ *   component (Add Component > Name). The Inspector keeps authored names unique,
+ *   so a match is unambiguous.
+ * - `Query.ByTag(string tag) -> List<Entity>`: every entity with a `Tags`
+ *   component (a space-separated list) that includes the tag. Tags are not
+ *   unique, so more than one entity can match.
  * @code{.cs}
  * protected override void OnCreate()
  * {
@@ -104,22 +100,21 @@
  *         Log.Info($"found the player at index {player.Index}, id {player.Id}");
  * }
  * @endcode
- * All three only see entities that exist in the registry at the moment
- * they're called; none of them wait for one to appear later.
+ * All three see only entities that exist in the registry when you call them.
+ * None of them wait for one to appear later.
  *
- * @section aello_script_guide_csharp_page_properties Serialized properties
- * Mark a field `[Serialized]` to expose it as an authored, per-entity value in
- * the Inspector, the same idea as Unity's `[SerializeField]`. Supported field
- * types: `bool`, `int`, `float`, `string`, `System.Numerics.Vector3`, and
- * `Entity` (shown as a picker in the Inspector, listing every entity in the
- * open world by its Name component if it has one, or "Entity #&lt;id&gt;"
- * otherwise, authored/resolved by persistent id, so it works for an entity
- * with no Name component too):
+ * @section aello_script_guide_csharp_page_properties Parameters
+ * Mark a field `[Parameter]` to expose it as an authored, per-entity value in
+ * the Inspector, like Unity's `[SerializeField]`. Supported field types: `bool`,
+ * `int`, `float`, `string`, `System.Numerics.Vector3`, and `Entity`. The
+ * Inspector shows an `Entity` field as a picker of every entity in the open
+ * world. It authors and resolves the value by persistent id, so it works for an
+ * entity with no Name component.
  * @code{.cs}
  * public class Orbit : Script
  * {
- *     [Serialized] public float Speed = 1.0f;
- *     [Serialized] public Entity Target;
+ *     [Parameter] public float Speed = 1.0f;
+ *     [Parameter] public Entity Target;
  *
  *     protected override void OnUpdate(float deltaTime)
  *     {
@@ -128,16 +123,17 @@
  *     }
  * }
  * @endcode
- * A `[Serialized]` field's authored value is applied once, right after the
- * instance is created and before `OnCreate` runs, so `OnCreate` always sees
- * the Inspector-authored values, not a field's C# initializer default, if the
- * user set one in the editor. A field with no attribute is a plain private
- * implementation detail, invisible to the Inspector, exactly like today.
+ * The field's initializer (`= 1.0f` above) is its default. The Inspector is
+ * seeded with it the first time you attach the script, and keeps whatever you
+ * set after that. The authored value is applied once, right after the instance
+ * is created and before `OnCreate` runs, so `OnCreate` always sees the Inspector
+ * value. A field with no attribute is private and invisible to the Inspector.
  *
  * @section aello_script_guide_csharp_page_input Input
- * `Aello.Input` is polled keyboard/mouse state: `KeyHeld`/`KeyPressed`/`KeyReleased(int key)`
- * and `MousePosition`. Key codes are raw GLFW values; `Aello.Key` names the common
- * ones (`Key.W`, `Key.Space`, `Key.Left`, and so on).
+ * `Aello.Input` is polled keyboard and mouse state:
+ * `KeyHeld`/`KeyPressed`/`KeyReleased(int key)` and `MousePosition`. Key codes
+ * are raw GLFW values. `Aello.Key` names the common ones (`Key.W`, `Key.Space`,
+ * `Key.Left`, and so on).
  *
  * @section aello_script_guide_csharp_page_audio Audio
  * `Aello.Audio` plays sound clips through the engine's audio system. A clip is
@@ -152,69 +148,63 @@
  * float[] bins = Audio.Spectrum(64);               // music-reactive effects
  * @endcode
  * An entity can also carry an `Audio` component (clip, volume, loop,
- * playOnStart): `AudioComponentSystem` starts every playOnStart clip when the
- * world begins and stops its looping voices on Stop. Every call is a safe
- * no-op when no audio device is available.
+ * playOnStart). `AudioComponentSystem` starts every playOnStart clip when the
+ * world starts and stops its looping voices on Stop. Every call is a safe no-op
+ * when no audio device is available.
  *
  * @section aello_script_guide_csharp_page_log Logging
  * `Aello.Log` writes to the engine log under the "Script" category, at five
  * levels: `Trace`, `Debug`, `Info`, `Warn`, `Error`.
  *
  * @section aello_script_guide_csharp_page_naming Naming a script
- * A script is picked in the editor (and resolved by `ScriptComponent::script`
- * at runtime) by name. The default name is the class's own short type name
- * (`SpinScript` above). Give it a stable name independent of its type/namespace
- * with `[ScriptName("...")]`:
+ * You pick a script by name in the editor. `ScriptComponent::script` resolves it
+ * by name at runtime. The default name is the class's short type name
+ * (`SpinScript` above). Give it a stable name, independent of its type and
+ * namespace, with `[ScriptName("...")]`:
  * @code{.cs}
  * [ScriptName("Spin")]
  * public class LegacySpinBehavior : Script { }
  * @endcode
  *
  * @section aello_script_guide_csharp_page_project Project layout
- * Scripts live in a project's `scripts/` directory, built as a `.csproj`
- * referencing the engine's `Aello.Scripting.dll` SDK assembly. The editor's
- * Resources > Scripts tab "+ New Script" button (`Aello::Script::ScriptScaffold`)
- * scaffolds this for you the first time: a `Scripts.csproj` (with a relative
- * `HintPath` to a copy of the SDK dll under `scripts/lib/`) plus the new `.cs`
- * file, opened in the Code Editor. Building (the Code Editor's Build button, or
- * opening the project) runs `dotnet build` and hands the resulting assembly to
+ * Scripts live in a project's `scripts/` directory, built as a `.csproj` that
+ * references the engine's `Aello.Scripting.dll` SDK assembly. The editor's
+ * Resources > Scripts tab "+ New Script" button scaffolds this the first time: a
+ * `Scripts.csproj`, a copy of the SDK dll under `scripts/lib/`, and the new
+ * `.cs` file, opened in the Code Editor. A build (the Code Editor's Build
+ * button, or opening the project) runs `dotnet build` and hands the assembly to
  * the CoreCLR host.
  *
- * `scripts/lib/` also gets a copy of `Aello.Scripting.xml` (the API doc
- * comments, compiled from this SDK's `<summary>`/`<param>` comments) alongside
- * the dll: that's what gives an external editor (VSCode + the C# Dev Kit or
- * OmniSharp) hover tooltips and IntelliSense when `scripts/` is opened on its
- * own, not just inside AelloEdit. If a script edited externally while its tab
- * is open in the Code Editor changes on disk, the Code Editor notices (reloads
- * it automatically if the tab has no unsaved changes, otherwise asks first).
+ * `scripts/lib/` also has a copy of `Aello.Scripting.xml`, the compiled API
+ * doc comments. An external editor (VSCode with the C# Dev Kit or OmniSharp)
+ * uses it for hover tooltips and IntelliSense when you open `scripts/` on its
+ * own. If a script changes on disk while its tab is open in the Code Editor, the
+ * Code Editor reloads it when the tab has no unsaved changes, or asks first.
  *
  * @section aello_script_guide_csharp_page_attaching Attaching a script to an entity
- * Give the entity a `Script` component and pick the class from the Inspector's
- * combo, which lists every native builtin plus every `Script` subclass found in
- * the project's built assembly. Press Play; `ScriptSystem` calls `OnCreate` once
- * and `OnUpdate` every frame until Stop, which tears every live script instance
- * down through `OnDestroy`.
+ * Give the entity a `Script` component and pick the class from the Inspector
+ * combo. The combo lists every native builtin and every `Script` subclass in the
+ * project's built assembly. Press Play. `ScriptSystem` calls `OnCreate` once and
+ * `OnUpdate` every frame until Stop. Stop tears every live script instance down
+ * through `OnDestroy`.
  *
  * @section aello_script_guide_csharp_page_see_also See Also
  * - `Aello::Script::ScriptComponent`, `Aello::Script::ScriptSystem`: the C++
- *   side that drives a script's lifecycle
+ *   side that runs a script's lifecycle
  * - `Aello::Script::ScriptComponent::properties`, `Aello::Script::ScriptProperty`:
- *   the C++-side storage for `[Serialized]` field values, and how they
- *   round-trip through `<Property>` child XML; see
- *   `Aello::Script::ManagedBehavior::onCreate()` for exactly when they're applied
- * - `Aello::EntityIdComponent`, `Aello::findEntityById()`: the always-present
- *   persistent-id index `Query.ById` and an `Entity`-typed `[Serialized]`
- *   field both resolve through
- * - `Aello::NameComponent`, `Aello::findEntityByName()`: the opt-in, editor-
- *   enforced-unique name index `Query.ByName` resolves through
- * - `Aello::TagComponent`, `Aello::findEntitiesByTag()`: the opt-in tag index
- *   `Query.ByTag` resolves through
- * - `Aello::Serialization::ComponentRegistry`: the type-erased, tag-name-keyed
- *   component lookup `Entity.GetComponent<T>()`'s field-accessor Ref types
- *   (`OrbitCameraControllerRef` and friends) resolve through
+ *   the C++ storage for `[Parameter]` values and their `<Property>` child XML.
+ *   `Aello::Script::ManagedBehavior::onCreate()` shows when they are applied
+ * - `Aello::EntityIdComponent`, `Aello::findEntityById()`: the persistent-id
+ *   index that `Query.ById` and an `Entity`-typed `[Parameter]` field use
+ * - `Aello::NameComponent`, `Aello::findEntityByName()`: the name index that
+ *   `Query.ByName` uses
+ * - `Aello::TagComponent`, `Aello::findEntitiesByTag()`: the tag index that
+ *   `Query.ByTag` uses
+ * - `Aello::Serialization::ComponentRegistry`: the component lookup that
+ *   `Entity.GetComponent<T>()`'s Ref types use
  * - `Aello::Script::IScriptBackend`, `Aello::Script::ManagedScriptBackend`: how
- *   a script name resolves to a running instance, and
- *   `ManagedScriptBackend::describeProperties()` for the Inspector's property list
+ *   a script name resolves to a running instance.
+ *   `ManagedScriptBackend::describeProperties()` builds the Inspector property list
  * - `Aello::Script::IScriptAsset`: the `ResourceManager` asset that builds a
  *   `.csproj` and tracks its assembly
  */

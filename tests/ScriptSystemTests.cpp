@@ -12,6 +12,7 @@
 #include <Aello_Script/Native/BehaviorRegistry.hpp>
 #include <Aello_Script/Native/NativeBehaviorMacros.hpp>
 #include <Aello_Script/Native/NativeScriptBackend.hpp>
+#include <Aello_Script/SceneCommands.hpp>
 #include <Aello_Script/ScriptComponent.hpp>
 #include <Aello_Script/ScriptContext.hpp>
 #include <Aello_Script/ScriptSystem.hpp>
@@ -28,8 +29,10 @@
 
 #include <glm/gtc/quaternion.hpp>
 
+#include <algorithm>
 #include <cstdio>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace Aello;
@@ -69,9 +72,37 @@ struct SpinnerBehavior : IScriptBehavior {
     }
 };
 
+struct SelfDestructBehavior : IScriptBehavior {
+    void onCreate(ScriptContext& context) override {
+        context.destroySelf();
+    }
+};
+
+struct DestroyOnCollisionBehavior : IScriptBehavior {
+    void onCollision(ScriptContext& context, Entity other) override {
+        context.destroy(other);
+    }
+};
+
+struct TintOnUpdateBehavior : IScriptBehavior {
+    void onUpdate(ScriptContext& context, float) override {
+        context.setTint(context.entity(), glm::vec3(1.0f, 0.0f, 0.0f));
+    }
+};
+
+struct FrameOnUpdateBehavior : IScriptBehavior {
+    void onUpdate(ScriptContext& context, float) override {
+        context.setMaterialFrame(context.entity(), 3);
+    }
+};
+
 } // namespace
 
 AELLO_NATIVE_BEHAVIOR("Spinner", SpinnerBehavior)
+AELLO_NATIVE_BEHAVIOR("SelfDestruct", SelfDestructBehavior)
+AELLO_NATIVE_BEHAVIOR("DestroyOnCollision", DestroyOnCollisionBehavior)
+AELLO_NATIVE_BEHAVIOR("TintOnUpdate", TintOnUpdateBehavior)
+AELLO_NATIVE_BEHAVIOR("FrameOnUpdate", FrameOnUpdateBehavior)
 
 namespace {
 
@@ -148,6 +179,75 @@ void testEntityDestroyedMidRun() {
     registry.destroy(entity);
     system.update(0.1f);
     check(gDestroys == 1, "destroying the entity should destroy its behavior exactly once");
+}
+
+void testDestroyRequestsReachSceneCommands() {
+    resetCounters();
+    SceneCommands::instance().clear();
+    Registry registry;
+    NativeScriptBackend backend;
+
+    Entity selfDestruct = makeScriptEntity(registry, "SelfDestruct");
+    Entity target = registry.create();
+    registry.emplace<Transform>(target, Transform{});
+    Entity collider = makeScriptEntity(registry, "DestroyOnCollision");
+
+    ScriptSystem system(registry, backend, Input::instance());
+    system.onWorldLoaded(); // SelfDestruct queues itself in onCreate
+
+    std::vector<Physics::Contact> contacts;
+    Physics::Contact contact{};
+    contact.a = collider;
+    contact.b = target;
+    contacts.push_back(contact);
+    system.dispatchCollisions(contacts); // DestroyOnCollision queues `target`
+
+    std::vector<Entity> requested = SceneCommands::instance().takeDestroyRequests();
+    bool hasSelf = std::find(requested.begin(), requested.end(), selfDestruct) != requested.end();
+    bool hasTarget = std::find(requested.begin(), requested.end(), target) != requested.end();
+    check(hasSelf, "ScriptContext::destroySelf() enqueues the behavior's own entity in SceneCommands");
+    check(hasTarget, "ScriptContext::destroy(other) enqueues the collision partner in SceneCommands");
+    check(SceneCommands::instance().takeDestroyRequests().empty(), "takeDestroyRequests() clears the queue");
+}
+
+void testTintRequestsReachSceneCommands() {
+    resetCounters();
+    SceneCommands::instance().clear();
+    Registry registry;
+    NativeScriptBackend backend;
+    Entity entity = makeScriptEntity(registry, "TintOnUpdate");
+
+    ScriptSystem system(registry, backend, Input::instance());
+    system.onWorldLoaded();
+    system.update(0.016f);
+
+    std::vector<SceneCommands::TintRequest> tints = SceneCommands::instance().takeTintRequests();
+    check(tints.size() == 1 && tints[0].entity == entity && tints[0].color == glm::vec3(1.0f, 0.0f, 0.0f),
+          "ScriptContext::setTint() enqueues the entity + colour in SceneCommands");
+    // a second update with the same target coalesces, doesn't accumulate
+    system.update(0.016f);
+    system.update(0.016f);
+    check(SceneCommands::instance().takeTintRequests().size() == 1, "repeated tint requests for one entity coalesce");
+}
+
+void testMaterialFrameRequestsReachSceneCommands() {
+    resetCounters();
+    SceneCommands::instance().clear();
+    Registry registry;
+    NativeScriptBackend backend;
+    Entity entity = makeScriptEntity(registry, "FrameOnUpdate");
+
+    ScriptSystem system(registry, backend, Input::instance());
+    system.onWorldLoaded();
+    system.update(0.016f);
+
+    std::vector<SceneCommands::MaterialFrameRequest> frames = SceneCommands::instance().takeMaterialFrameRequests();
+    check(frames.size() == 1 && frames[0].entity == entity && frames[0].index == 3,
+          "ScriptContext::setMaterialFrame() enqueues the entity + frame index in SceneCommands");
+    system.update(0.016f);
+    system.update(0.016f);
+    check(SceneCommands::instance().takeMaterialFrameRequests().size() == 1,
+          "repeated material-frame requests for one entity coalesce");
 }
 
 void testScriptNameChanged() {
@@ -264,6 +364,9 @@ int main() {
     testUnknownBehaviorIsInert();
     testMidRunAddAndRemove();
     testEntityDestroyedMidRun();
+    testDestroyRequestsReachSceneCommands();
+    testTintRequestsReachSceneCommands();
+    testMaterialFrameRequestsReachSceneCommands();
     testScriptNameChanged();
     testCollisionDispatch();
     testShutdown();

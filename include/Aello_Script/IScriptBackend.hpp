@@ -1,7 +1,7 @@
 /**
  * @file IScriptBackend.hpp
  * @author Shodan
- * @brief Supplies IScriptBehavior instances by name - the seam a C# host slots into
+ * @brief Supplies IScriptBehavior instances by name. A C# host can replace it.
  * @version 0.1
  * @date 2026-09-04
  *
@@ -17,28 +17,25 @@ namespace Aello::Script {
 
 class IScriptBehavior;
 
-/// @brief The pluggable half of the scripting system: turns a ScriptComponent's
-///        `script` name into a behavior instance
-/// @details v1 has one implementation, NativeScriptBackend (names resolve to C++
-///          classes). A managed backend hosting CoreCLR can be added behind this
-///          interface with no change to ScriptSystem, ScriptComponent or the
-///          editor wiring.
+/// @brief Turns a ScriptComponent script name into an IScriptBehavior instance
+/// @details NativeScriptBackend resolves a name to a C++ class.
+///          ManagedScriptBackend resolves a name to a C# class in a CoreCLR host.
 /// @ingroup cpp_api
 class IScriptBackend {
 public:
     virtual ~IScriptBackend() = default;
 
-    /// @brief Called once by ScriptSystem before the first create() of a play session
+    /// @brief ScriptSystem calls this once before the first create() of a play session
     virtual void load() {}
 
-    /// @brief Re-acquire whatever backs the behaviors (v1 native: nothing to do;
-    ///        a managed backend reloads its assembly here for hot-reload)
+    /// @brief Re-reads the behavior source for a hot-reload
+    /// @details NativeScriptBackend does nothing. ManagedScriptBackend reloads its assembly.
     virtual void reload() {}
 
-    /// @brief Called by ScriptSystem::shutdown(), after every behavior's onDestroy()
+    /// @brief ScriptSystem::shutdown() calls this after every onDestroy()
     virtual void unload() {}
 
-    /// @brief Create the behavior for a script name
+    /// @brief Creates the behavior for a script name
     /// @param script The ScriptComponent::script value
     /// @return The behavior, or nullptr if the name is unknown
     virtual std::unique_ptr<IScriptBehavior> create(const std::string& script) = 0;

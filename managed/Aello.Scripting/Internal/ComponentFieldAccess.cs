@@ -1,22 +1,15 @@
+#pragma warning disable CS1591
+
 using System;
 using System.Text;
 using System.Numerics;
 
 namespace Aello.Internal;
 
-//! @ingroup csharp_api
-/// <summary>
-/// Shared UTF-8 marshaling for the generic get/setComponent*Field native calls -
-/// used by the camera-controller Ref types, whose fields aren't safe to overlay
-/// directly the way <see cref="Aello.TransformRef"/>/<see cref="Aello.RigidBodyRef"/> do,
-/// since their component also has a <c>std::string</c> field.
-/// </summary>
 public static unsafe class ComponentFieldAccess
 {
-    /// <summary>The longest value a string field read through this path will return (truncated beyond that).</summary>
     private const int ceStringFieldCapacity = 128;
 
-    /// <summary>Whether `entity` currently has the named component at all.</summary>
     public static bool HasComponent(Entity entity, string tag)
     {
         byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
@@ -92,8 +85,6 @@ public static unsafe class ComponentFieldAccess
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
     }
 
-    /// <summary>Reads a glm::quat-kind reflected field (e.g. Transform's own orientation) in one native call.</summary>
-    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
     public static unsafe Quaternion GetQuaternion(Entity entity, string tag, string field)
     {
         byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
@@ -110,8 +101,6 @@ public static unsafe class ComponentFieldAccess
         return new Quaternion(x, y, z, w);
     }
 
-    /// <summary>Writes a glm::quat-kind reflected field in one native call.</summary>
-    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
     public static unsafe void SetQuaternion(Entity entity, string tag, string field, Quaternion value)
     {
         byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
@@ -126,8 +115,6 @@ public static unsafe class ComponentFieldAccess
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
     }
 
-    /// <summary>Reads a glm::vec3-kind reflected field in one native call.</summary>
-    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
     public static unsafe Vector3 GetVector3(Entity entity, string tag, string field)
     {
         byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
@@ -144,8 +131,6 @@ public static unsafe class ComponentFieldAccess
         return new Vector3(x, y, z);
     }
 
-    /// <summary>Writes a glm::vec3-kind reflected field in one native call.</summary>
-    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
     public static unsafe void SetVector3(Entity entity, string tag, string field, Vector3 value)
     {
         byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
@@ -222,8 +207,6 @@ public static unsafe class ComponentFieldAccess
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
     }
 
-    /// <summary>Reads a glm::vec2-kind reflected field in one native call.</summary>
-    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
     public static unsafe Vector2 GetVector2(Entity entity, string tag, string field)
     {
         byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
@@ -240,8 +223,6 @@ public static unsafe class ComponentFieldAccess
         return new Vector2(x, y);
     }
 
-    /// <summary>Writes a glm::vec2-kind reflected field in one native call.</summary>
-    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
     public static unsafe void SetVector2(Entity entity, string tag, string field, Vector2 value)
     {
         byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
@@ -256,8 +237,6 @@ public static unsafe class ComponentFieldAccess
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
     }
 
-    /// <summary>Reads a glm::vec4-kind reflected field in one native call.</summary>
-    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
     public static unsafe Vector4 GetVector4(Entity entity, string tag, string field)
     {
         byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
@@ -274,8 +253,6 @@ public static unsafe class ComponentFieldAccess
         return new Vector4(x, y, z, w);
     }
 
-    /// <summary>Writes a glm::vec4-kind reflected field in one native call.</summary>
-    /// <exception cref="InvalidOperationException">The entity has no such component or field.</exception>
     public static unsafe void SetVector4(Entity entity, string tag, string field, Vector4 value)
     {
         byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
