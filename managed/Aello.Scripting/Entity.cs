@@ -34,13 +34,13 @@ public readonly struct Entity : IEquatable<Entity>
 
     /// <summary>The entity's Transform component.</summary>
     /// <exception cref="InvalidOperationException">The entity has no Transform.</exception>
-    public unsafe TransformRef Transform
+    public TransformRef Transform
     {
         get
         {
-            void* ptr = Bridge.Api.GetTransform(Registry.ToPointer(), Packed);
-            if (ptr == null) throw new InvalidOperationException("Entity has no Transform");
-            return new TransformRef(ptr);
+            var transform = new TransformRef(this);
+            if (!transform.IsValid) throw new InvalidOperationException("Entity has no Transform");
+            return transform;
         }
     }
 

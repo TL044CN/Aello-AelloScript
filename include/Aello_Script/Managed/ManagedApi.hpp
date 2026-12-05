@@ -34,7 +34,8 @@ constexpr uint64_t packEntity(uint32_t index, uint32_t generation) {
 /// @brief The native functions passed to managed code once, at startup
 /// @details A pointer from getTransform() or getRigidBody() is valid only for
 ///          the hook call that fetched it. A Registry mutation can move
-///          component storage. The managed side must re-fetch, never cache.
+///          component storage. The managed side must fetch the pointer again for
+///          each access.
 /// @ingroup cpp_api
 struct NativeApi {
     /// @brief The entity's Transform, or null

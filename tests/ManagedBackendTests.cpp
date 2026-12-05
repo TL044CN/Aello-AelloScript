@@ -372,6 +372,46 @@ int main() {
 
     nullEntitySystem.shutdown();
 
+    Registry storedRefRegistry;
+    Entity storedRefTarget = storedRefRegistry.create();
+    storedRefRegistry.emplace<Transform>(storedRefTarget, Transform{});
+    storedRefRegistry.emplace<Physics::RigidBody>(storedRefTarget, Physics::RigidBody{});
+    storedRefRegistry.emplace<NameComponent>(storedRefTarget, "StoredRefTarget");
+
+    Entity storedRefProbe = storedRefRegistry.create();
+    storedRefRegistry.emplace<Transform>(storedRefProbe, Transform{});
+    storedRefRegistry.emplace<ScriptComponent>(storedRefProbe, ScriptComponent{{}, "StoredRefProbeScript"});
+
+    ScriptSystem storedRefSystem(storedRefRegistry, backend, Input::instance());
+    storedRefSystem.onWorldLoaded();
+
+    for (int i = 0; i < 64; ++i) {
+        Entity filler = storedRefRegistry.create();
+        storedRefRegistry.emplace<Transform>(filler, Transform{});
+        storedRefRegistry.emplace<Physics::RigidBody>(filler, Physics::RigidBody{});
+    }
+    storedRefSystem.update(0.016f);
+    check(storedRefRegistry.get<Transform>(storedRefTarget).position.x == 5.0f,
+          "a stored TransformRef still writes its entity after component storage grows");
+    check(storedRefRegistry.get<Transform>(storedRefProbe).scale.x == 1.0f,
+          "a stored RigidBodyRef stays valid after component storage grows");
+
+    storedRefRegistry.destroy(storedRefTarget);
+    Entity recycled = storedRefRegistry.create();
+    storedRefRegistry.emplace<Transform>(recycled, Transform{});
+    storedRefRegistry.emplace<Physics::RigidBody>(recycled, Physics::RigidBody{});
+    check(recycled.index == storedRefTarget.index, "the new entity recycles the destroyed entity's index");
+    check(storedRefRegistry.tryGet<Transform>(storedRefTarget) == nullptr, "tryGet() rejects a stale entity");
+
+    storedRefSystem.update(0.016f);
+    const Transform& storedRefResult = storedRefRegistry.get<Transform>(storedRefProbe);
+    check(storedRefResult.scale.y == 1.0f, "stored refs report IsValid == false after their entity is destroyed");
+    check(storedRefResult.scale.z == 1.0f, "access through a stale ref throws InvalidOperationException");
+    check(storedRefRegistry.get<Transform>(recycled).position.x == 0.0f,
+          "a stale ref does not write the entity that recycled its index");
+
+    storedRefSystem.shutdown();
+
     // TransformRef.Forward/Right/Up: verify they're mutually orthonormal and
     // match the engine's own camera convention (ICamera::getForward(), local
     // -Z), the basis camera-relative movement scripts depend on (see

@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Aello.Internal;
@@ -5,9 +6,10 @@ using Aello.Internal;
 namespace Aello;
 
 /// <summary>Live access to a RigidBody component.</summary>
-public readonly ref struct RigidBodyRef : INativeComponentRef<RigidBodyRef>
+/// <remarks>You can store this reference. A property access throws InvalidOperationException if IsValid is false.</remarks>
+public readonly struct RigidBodyRef : INativeComponentRef<RigidBodyRef>
 {
-    private readonly unsafe Layout* _ptr;
+    private readonly Entity mEntity;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Layout
@@ -15,19 +17,28 @@ public readonly ref struct RigidBodyRef : INativeComponentRef<RigidBodyRef>
         public Vector3 Velocity;
     }
 
-    internal unsafe RigidBodyRef(void* ptr) => _ptr = (Layout*)ptr;
+    internal RigidBodyRef(Entity entity) => mEntity = entity;
 
     /// <inheritdoc/>
-    public static unsafe RigidBodyRef FromEntity(Entity entity) =>
-        new RigidBodyRef(Bridge.Api.GetRigidBody(entity.Registry.ToPointer(), entity.Packed));
+    public static RigidBodyRef FromEntity(Entity entity) => new RigidBodyRef(entity);
 
-    /// <summary>Whether this reference points at a real RigidBody.</summary>
-    public unsafe bool IsValid => _ptr != null;
+    /// <summary>Whether the entity is alive and has a RigidBody.</summary>
+    public unsafe bool IsValid => TryResolve() != null;
+
+    private unsafe Layout* TryResolve() =>
+        (Layout*)Bridge.Api.GetRigidBody(mEntity.Registry.ToPointer(), mEntity.Packed);
+
+    private unsafe Layout* Resolve()
+    {
+        Layout* ptr = TryResolve();
+        if (ptr == null) throw new InvalidOperationException("Entity has no RigidBody");
+        return ptr;
+    }
 
     /// <summary>The body's linear velocity.</summary>
     public unsafe Vector3 Velocity
     {
-        get => _ptr->Velocity;
-        set => _ptr->Velocity = value;
+        get => Resolve()->Velocity;
+        set => Resolve()->Velocity = value;
     }
 }

@@ -63,12 +63,12 @@
  *
  * Check the result's `IsValid` before you read or write through it. The entity
  * may not have that component.
- * @note `TransformRef` and `RigidBodyRef` are `ref struct`s that wrap a pointer
- *       into native memory. A Registry mutation can invalidate that pointer.
- *       Fetch a fresh one each time you need it. Never store one in a field or
- *       across an `await`. The camera-controller Refs hold no such pointer, so
- *       you can store them, but still re-fetch with `GetComponent<T>()` after a
- *       frame boundary.
+ * You can store a Ref in a field. Each access looks up the component again. A
+ * Ref becomes invalid when its entity is destroyed or loses the component. An
+ * access to an invalid `TransformRef` or `RigidBodyRef` throws
+ * `InvalidOperationException`.
+ * @warning Do not use a Ref or an `Entity` after its world unloads. Use them
+ *          only on the thread that calls your script hooks.
  * @code{.cs}
  * protected override void OnUpdate(float deltaTime)
  * {
