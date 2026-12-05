@@ -8,64 +8,64 @@ namespace Aello.Internal;
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct NativeApi
 {
-    public delegate* unmanaged<void*, ulong, void*> GetTransform;
-    public delegate* unmanaged<void*, ulong, void*> GetRigidBody;
-    public delegate* unmanaged<void*, ulong, void*> GetEntity;
-    public delegate* unmanaged<void*, ulong, void*> GetScriptHandle;
+    public delegate* unmanaged<ulong, ulong, void*> GetTransform;
+    public delegate* unmanaged<ulong, ulong, void*> GetRigidBody;
+    public delegate* unmanaged<ulong, ulong, void*> GetEntity;
+    public delegate* unmanaged<ulong, ulong, void*> GetScriptHandle;
 
-    public delegate* unmanaged<void*, byte*, int, ulong> FindEntityByName;
-    public delegate* unmanaged<void*, ulong, ulong> FindEntityById;
-    public delegate* unmanaged<void*, ulong, ulong> GetEntityId;
-    public delegate* unmanaged<void*, byte*, int, ulong*, int, int> FindEntitiesByTag;
-    public delegate* unmanaged<void*, ulong, byte*, int, void*> GetComponentByTag;
+    public delegate* unmanaged<ulong, byte*, int, ulong> FindEntityByName;
+    public delegate* unmanaged<ulong, ulong, ulong> FindEntityById;
+    public delegate* unmanaged<ulong, ulong, ulong> GetEntityId;
+    public delegate* unmanaged<ulong, byte*, int, ulong*, int, int> FindEntitiesByTag;
+    public delegate* unmanaged<ulong, ulong, byte*, int, void*> GetComponentByTag;
 
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float*, int> GetComponentFloatField;
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float, int> SetComponentFloatField;
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, byte*, int, int> GetComponentStringField;
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, byte*, int, int> SetComponentStringField;
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float*, float*, float*, int> GetComponentVector3Field;
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float, float, float, int> SetComponentVector3Field;
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float*, float*, float*, float*, int>
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, float*, int> GetComponentFloatField;
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, float, int> SetComponentFloatField;
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, byte*, int, int> GetComponentStringField;
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, byte*, int, int> SetComponentStringField;
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, float*, float*, float*, int> GetComponentVector3Field;
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, float, float, float, int> SetComponentVector3Field;
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, float*, float*, float*, float*, int>
         GetComponentQuatField;
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float, float, float, float, int>
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, float, float, float, float, int>
         SetComponentQuatField;
 
     /// <summary>
     /// Reads a reflected bool field of any registered component, by component
     /// tag + field name. Returns 1 and writes the value (0 or 1) if found, 0 otherwise.
     /// </summary>
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, int*, int> GetComponentBoolField;
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, int*, int> GetComponentBoolField;
 
     /// <summary>Writes a reflected bool field of any registered component. Returns 1 if found, 0 otherwise.</summary>
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, int, int> SetComponentBoolField;
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, int, int> SetComponentBoolField;
 
     /// <summary>
     /// Reads a reflected int field of any registered component, by component
     /// tag + field name. Returns 1 and writes the value if found, 0 otherwise.
     /// </summary>
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, int*, int> GetComponentIntField;
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, int*, int> GetComponentIntField;
 
     /// <summary>Writes a reflected int field of any registered component. Returns 1 if found, 0 otherwise.</summary>
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, int, int> SetComponentIntField;
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, int, int> SetComponentIntField;
 
     /// <summary>
     /// Reads a reflected glm::vec2-kind field of any registered component, by
     /// component tag + field name. Returns 1 and writes the value if found, 0 otherwise.
     /// </summary>
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float*, float*, int> GetComponentVector2Field;
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, float*, float*, int> GetComponentVector2Field;
 
     /// <summary>Writes a reflected Vec2 field of any registered component. Returns 1 if found, 0 otherwise.</summary>
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float, float, int> SetComponentVector2Field;
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, float, float, int> SetComponentVector2Field;
 
     /// <summary>
     /// Reads a reflected glm::vec4-kind field of any registered component, by
     /// component tag + field name. Returns 1 and writes the value if found, 0 otherwise.
     /// </summary>
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float*, float*, float*, float*, int>
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, float*, float*, float*, float*, int>
         GetComponentVector4Field;
 
     /// <summary>Writes a reflected Vec4 field of any registered component. Returns 1 if found, 0 otherwise.</summary>
-    public delegate* unmanaged<void*, ulong, byte*, int, byte*, int, float, float, float, float, int>
+    public delegate* unmanaged<ulong, ulong, byte*, int, byte*, int, float, float, float, float, int>
         SetComponentVector4Field;
 
     public delegate* unmanaged<int, int> InputKeyHeld;
@@ -96,11 +96,11 @@ public unsafe struct NativeApi
     public delegate* unmanaged<float*, int, int> AudioSpectrum;
 
     /// <summary>Queue an entity for destruction after this frame's script and physics work.</summary>
-    public delegate* unmanaged<void*, ulong, void> DestroyEntity;
+    public delegate* unmanaged<ulong, ulong, void> DestroyEntity;
 
     /// <summary>Queue a retint of an entity's renderable to a linear RGB multiplier.</summary>
-    public delegate* unmanaged<void*, ulong, float, float, float, void> RenderSetTint;
+    public delegate* unmanaged<ulong, ulong, float, float, float, void> RenderSetTint;
 
     /// <summary>Queue a switch of an entity's renderable to frame N of its material's atlas Line.</summary>
-    public delegate* unmanaged<void*, ulong, int, void> RenderSetMaterialFrame;
+    public delegate* unmanaged<ulong, ulong, int, void> RenderSetMaterialFrame;
 }

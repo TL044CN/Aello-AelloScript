@@ -56,58 +56,64 @@ Entity unpackEntity(uint64_t packed) {
 }
 
 /// @brief The packed value for an invalid entity
-/// @note Every native entry point below can get a null `registry` from an unset
-///       C# Entity, so each one checks for null before it dereferences.
+/// @note Every native entry point below can get the id of a destroyed Registry,
+///       or 0 from an unset C# Entity, so each one resolves the id first.
 uint64_t invalidPacked() {
     return packEntity(Entity::ceInvalidIndex, 0);
 }
 
-Aello::Transform* nativeGetTransform(void* registry, uint64_t entity) {
+Aello::Transform* nativeGetTransform(uint64_t world, uint64_t entity) {
+    Registry* registry = Registry::find(world);
     if (not registry) return nullptr;
-    return static_cast<Registry*>(registry)->tryGet<Transform>(unpackEntity(entity));
+    return registry->tryGet<Transform>(unpackEntity(entity));
 }
 
-void* nativeGetRigidBody(void* registry, uint64_t entity) {
+void* nativeGetRigidBody(uint64_t world, uint64_t entity) {
+    Registry* registry = Registry::find(world);
     if (not registry) return nullptr;
-    return static_cast<Registry*>(registry)->tryGet<Physics::RigidBody>(unpackEntity(entity));
+    return registry->tryGet<Physics::RigidBody>(unpackEntity(entity));
 }
 
-void* nativeGetEntity(void* registry, uint64_t entity) {
+void* nativeGetEntity(uint64_t world, uint64_t entity) {
+    Registry* registry = Registry::find(world);
     if (not registry) return nullptr;
-    return static_cast<Registry*>(registry)->isValid(unpackEntity(entity)) ? registry : nullptr;
+    return registry->isValid(unpackEntity(entity)) ? registry : nullptr;
 }
 
-void* nativeGetScriptHandle(void* registry, uint64_t entity) {
+void* nativeGetScriptHandle(uint64_t world, uint64_t entity) {
+    Registry* registry = Registry::find(world);
     if (not registry) return nullptr;
     const ManagedScriptHandleComponent* component =
-        static_cast<Registry*>(registry)->tryGet<ManagedScriptHandleComponent>(unpackEntity(entity));
+        registry->tryGet<ManagedScriptHandleComponent>(unpackEntity(entity));
     return component ? component->handle : nullptr;
 }
 
-uint64_t nativeFindEntityByName(void* registry, const char* utf8Name, int nameLength) {
+uint64_t nativeFindEntityByName(uint64_t world, const char* utf8Name, int nameLength) {
+    Registry* registry = Registry::find(world);
     if (not registry) return invalidPacked();
-    Entity found = findEntityByName(*static_cast<Registry*>(registry),
-                                    std::string_view(utf8Name, static_cast<std::size_t>(nameLength)));
+    Entity found = findEntityByName(*registry, std::string_view(utf8Name, static_cast<std::size_t>(nameLength)));
     return packEntity(found.index, found.generation);
 }
 
-uint64_t nativeFindEntityById(void* registry, uint64_t id) {
+uint64_t nativeFindEntityById(uint64_t world, uint64_t id) {
+    Registry* registry = Registry::find(world);
     if (not registry) return invalidPacked();
-    Entity found = findEntityById(*static_cast<Registry*>(registry), id);
+    Entity found = findEntityById(*registry, id);
     return packEntity(found.index, found.generation);
 }
 
-uint64_t nativeGetEntityId(void* registry, uint64_t entity) {
+uint64_t nativeGetEntityId(uint64_t world, uint64_t entity) {
+    Registry* registry = Registry::find(world);
     if (not registry) return 0;
-    const EntityIdComponent* idComponent =
-        static_cast<Registry*>(registry)->tryGet<EntityIdComponent>(unpackEntity(entity));
+    const EntityIdComponent* idComponent = registry->tryGet<EntityIdComponent>(unpackEntity(entity));
     return idComponent ? idComponent->id : 0;
 }
 
-int nativeFindEntitiesByTag(void* registry, const char* utf8Tag, int tagLength, uint64_t* outHandles, int outCapacity) {
+int nativeFindEntitiesByTag(uint64_t world, const char* utf8Tag, int tagLength, uint64_t* outHandles, int outCapacity) {
+    Registry* registry = Registry::find(world);
     if (not registry) return 0;
-    std::vector<Entity> found = findEntitiesByTag(*static_cast<Registry*>(registry),
-                                                  std::string_view(utf8Tag, static_cast<std::size_t>(tagLength)));
+    std::vector<Entity> found =
+        findEntitiesByTag(*registry, std::string_view(utf8Tag, static_cast<std::size_t>(tagLength)));
     int written = std::min(static_cast<int>(found.size()), outCapacity);
     for (int i = 0; i < written; ++i)
         outHandles[i] =
@@ -115,12 +121,13 @@ int nativeFindEntitiesByTag(void* registry, const char* utf8Tag, int tagLength, 
     return static_cast<int>(found.size());
 }
 
-void* nativeGetComponentByTag(void* registry, uint64_t entity, const char* utf8Tag, int tagLength) {
+void* nativeGetComponentByTag(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength) {
+    Registry* registry = Registry::find(world);
     if (not registry) return nullptr;
     const ComponentRegistryEntry* entry =
         ComponentRegistry::instance().find(std::string_view(utf8Tag, static_cast<std::size_t>(tagLength)));
     if (not entry || not entry->tryGetLiveErased) return nullptr;
-    return entry->tryGetLiveErased(*static_cast<Registry*>(registry), unpackEntity(entity));
+    return entry->tryGetLiveErased(*registry, unpackEntity(entity));
 }
 
 /// @brief Finds `field` among `entry`'s reflected fields, restricted to `kind`
@@ -136,13 +143,14 @@ const ErasedField* findErasedField(const ComponentRegistryEntry& entry, std::str
 ///        reflected `utf8Field` field of `kind`
 /// @return A pointer to the field's live storage in the component, or null if
 ///         the registry, tag, entity, field, or kind does not resolve
-std::byte* resolveComponentField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+std::byte* resolveComponentField(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                  const char* utf8Field, int fieldLength, ErasedField::Kind kind) {
+    Registry* registry = Registry::find(world);
     if (not registry) return nullptr;
     const ComponentRegistryEntry* entry =
         ComponentRegistry::instance().find(std::string_view(utf8Tag, static_cast<std::size_t>(tagLength)));
     if (not entry || not entry->tryGetLiveErased) return nullptr;
-    void* component = entry->tryGetLiveErased(*static_cast<Registry*>(registry), unpackEntity(entity));
+    void* component = entry->tryGetLiveErased(*registry, unpackEntity(entity));
     if (not component) return nullptr;
     const ErasedField* field =
         findErasedField(*entry, std::string_view(utf8Field, static_cast<std::size_t>(fieldLength)), kind);
@@ -150,28 +158,28 @@ std::byte* resolveComponentField(void* registry, uint64_t entity, const char* ut
     return static_cast<std::byte*>(component) + field->offset;
 }
 
-int nativeGetComponentFloatField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeGetComponentFloatField(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                  const char* utf8Field, int fieldLength, float* outValue) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Float);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Float);
     if (not field) return 0;
     *outValue = *reinterpret_cast<float*>(field);
     return 1;
 }
 
-int nativeSetComponentFloatField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeSetComponentFloatField(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                  const char* utf8Field, int fieldLength, float value) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Float);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Float);
     if (not field) return 0;
     *reinterpret_cast<float*>(field) = value;
     return 1;
 }
 
-int nativeGetComponentStringField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeGetComponentStringField(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                   const char* utf8Field, int fieldLength, char* outUtf8, int outCapacity) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::String);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::String);
     if (not field) return 0;
     const auto& value = *reinterpret_cast<std::string*>(field);
     std::size_t copyLength = std::min(value.size(), static_cast<std::size_t>(outCapacity - 1));
@@ -180,19 +188,19 @@ int nativeGetComponentStringField(void* registry, uint64_t entity, const char* u
     return 1;
 }
 
-int nativeSetComponentStringField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeSetComponentStringField(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                   const char* utf8Field, int fieldLength, const char* utf8Value, int valueLength) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::String);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::String);
     if (not field) return 0;
     *reinterpret_cast<std::string*>(field) = std::string(utf8Value, static_cast<std::size_t>(valueLength));
     return 1;
 }
 
-int nativeGetComponentVector3Field(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeGetComponentVector3Field(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                    const char* utf8Field, int fieldLength, float* outX, float* outY, float* outZ) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec3);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec3);
     if (not field) return 0;
     const glm::vec3& value = *reinterpret_cast<glm::vec3*>(field);
     *outX = value.x;
@@ -201,20 +209,20 @@ int nativeGetComponentVector3Field(void* registry, uint64_t entity, const char* 
     return 1;
 }
 
-int nativeSetComponentVector3Field(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeSetComponentVector3Field(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                    const char* utf8Field, int fieldLength, float x, float y, float z) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec3);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec3);
     if (not field) return 0;
     *reinterpret_cast<glm::vec3*>(field) = glm::vec3(x, y, z);
     return 1;
 }
 
-int nativeGetComponentQuatField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeGetComponentQuatField(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                 const char* utf8Field, int fieldLength, float* outX, float* outY, float* outZ,
                                 float* outW) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Quat);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Quat);
     if (not field) return 0;
     const glm::quat& value = *reinterpret_cast<glm::quat*>(field);
     *outX = value.x;
@@ -224,55 +232,55 @@ int nativeGetComponentQuatField(void* registry, uint64_t entity, const char* utf
     return 1;
 }
 
-int nativeSetComponentQuatField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeSetComponentQuatField(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                 const char* utf8Field, int fieldLength, float x, float y, float z, float w) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Quat);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Quat);
     if (not field) return 0;
     *reinterpret_cast<glm::quat*>(field) = glm::quat(w, x, y, z);
     return 1;
 }
 
-int nativeGetComponentBoolField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeGetComponentBoolField(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                 const char* utf8Field, int fieldLength, int* outValue) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Bool);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Bool);
     if (not field) return 0;
     *outValue = *reinterpret_cast<bool*>(field) ? 1 : 0;
     return 1;
 }
 
-int nativeSetComponentBoolField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeSetComponentBoolField(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                 const char* utf8Field, int fieldLength, int value) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Bool);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Bool);
     if (not field) return 0;
     *reinterpret_cast<bool*>(field) = value != 0;
     return 1;
 }
 
-int nativeGetComponentIntField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeGetComponentIntField(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                const char* utf8Field, int fieldLength, int* outValue) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Int);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Int);
     if (not field) return 0;
     *outValue = *reinterpret_cast<int*>(field);
     return 1;
 }
 
-int nativeSetComponentIntField(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeSetComponentIntField(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                const char* utf8Field, int fieldLength, int value) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Int);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Int);
     if (not field) return 0;
     *reinterpret_cast<int*>(field) = value;
     return 1;
 }
 
-int nativeGetComponentVector2Field(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeGetComponentVector2Field(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                    const char* utf8Field, int fieldLength, float* outX, float* outY) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec2);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec2);
     if (not field) return 0;
     const glm::vec2& value = *reinterpret_cast<glm::vec2*>(field);
     *outX = value.x;
@@ -280,20 +288,20 @@ int nativeGetComponentVector2Field(void* registry, uint64_t entity, const char* 
     return 1;
 }
 
-int nativeSetComponentVector2Field(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeSetComponentVector2Field(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                    const char* utf8Field, int fieldLength, float x, float y) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec2);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec2);
     if (not field) return 0;
     *reinterpret_cast<glm::vec2*>(field) = glm::vec2(x, y);
     return 1;
 }
 
-int nativeGetComponentVector4Field(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeGetComponentVector4Field(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                    const char* utf8Field, int fieldLength, float* outX, float* outY, float* outZ,
                                    float* outW) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec4);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec4);
     if (not field) return 0;
     const glm::vec4& value = *reinterpret_cast<glm::vec4*>(field);
     *outX = value.x;
@@ -303,10 +311,10 @@ int nativeGetComponentVector4Field(void* registry, uint64_t entity, const char* 
     return 1;
 }
 
-int nativeSetComponentVector4Field(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+int nativeSetComponentVector4Field(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                    const char* utf8Field, int fieldLength, float x, float y, float z, float w) {
     std::byte* field =
-        resolveComponentField(registry, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec4);
+        resolveComponentField(world, entity, utf8Tag, tagLength, utf8Field, fieldLength, ErasedField::Kind::Vec4);
     if (not field) return 0;
     *reinterpret_cast<glm::vec4*>(field) = glm::vec4(x, y, z, w);
     return 1;
@@ -381,18 +389,18 @@ int nativeAudioSpectrum(float* outBins, int numBins) {
     return written;
 }
 
-void nativeDestroyEntity(void* registry, uint64_t entity) {
-    if (not registry) return;
+void nativeDestroyEntity(uint64_t world, uint64_t entity) {
+    if (not Registry::find(world)) return;
     SceneCommands::instance().requestDestroy(unpackEntity(entity));
 }
 
-void nativeRenderSetTint(void* registry, uint64_t entity, float x, float y, float z) {
-    if (not registry) return;
+void nativeRenderSetTint(uint64_t world, uint64_t entity, float x, float y, float z) {
+    if (not Registry::find(world)) return;
     SceneCommands::instance().requestTint(unpackEntity(entity), glm::vec3(x, y, z));
 }
 
-void nativeRenderSetMaterialFrame(void* registry, uint64_t entity, int index) {
-    if (not registry) return;
+void nativeRenderSetMaterialFrame(uint64_t world, uint64_t entity, int index) {
+    if (not Registry::find(world)) return;
     SceneCommands::instance().requestMaterialFrame(unpackEntity(entity), index);
 }
 

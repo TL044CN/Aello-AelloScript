@@ -412,6 +412,32 @@ int main() {
 
     storedRefSystem.shutdown();
 
+    Registry firstWorld;
+    Entity firstWorldProbe = firstWorld.create();
+    firstWorld.emplace<Transform>(firstWorldProbe, Transform{});
+    firstWorld.emplace<ScriptComponent>(firstWorldProbe, ScriptComponent{{}, "WorldLifetimeProbeScript"});
+
+    Registry secondWorld;
+    Entity secondWorldProbe = secondWorld.create();
+    secondWorld.emplace<Transform>(secondWorldProbe, Transform{});
+    secondWorld.emplace<ScriptComponent>(secondWorldProbe, ScriptComponent{{}, "WorldLifetimeProbeScript"});
+
+    ScriptSystem firstWorldSystem(firstWorld, backend, Input::instance());
+    ScriptSystem secondWorldSystem(secondWorld, backend, Input::instance());
+    firstWorldSystem.onWorldLoaded();
+    secondWorldSystem.onWorldLoaded();
+
+    firstWorld = Registry{};
+    secondWorldSystem.update(0.016f);
+
+    const Transform& secondWorldTransform = secondWorld.get<Transform>(secondWorldProbe);
+    check(secondWorldTransform.position.x == 1.0f, "stored refs are invalid after their Registry is destroyed");
+    check(secondWorldTransform.position.y == 1.0f, "access from a second thread throws InvalidOperationException");
+    check(secondWorldTransform.position.z == 1.0f, "access on the hook thread still works");
+
+    secondWorldSystem.shutdown();
+    firstWorldSystem.shutdown();
+
     // TransformRef.Forward/Right/Up: verify they're mutually orthonormal and
     // match the engine's own camera convention (ICamera::getForward(), local
     // -Z), the basis camera-relative movement scripts depend on (see

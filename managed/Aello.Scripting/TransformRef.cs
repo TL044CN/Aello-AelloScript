@@ -28,7 +28,7 @@ public readonly struct TransformRef : INativeComponentRef<TransformRef>
     public unsafe bool IsValid => TryResolve() != null;
 
     private unsafe Layout* TryResolve() =>
-        (Layout*)Bridge.Api.GetTransform(mEntity.Registry.ToPointer(), mEntity.Packed);
+        (Layout*)Bridge.Api.GetTransform(mEntity.NativeRegistry, mEntity.Packed);
 
     private unsafe Layout* Resolve()
     {

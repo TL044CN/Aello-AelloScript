@@ -26,7 +26,7 @@ public readonly struct RigidBodyRef : INativeComponentRef<RigidBodyRef>
     public unsafe bool IsValid => TryResolve() != null;
 
     private unsafe Layout* TryResolve() =>
-        (Layout*)Bridge.Api.GetRigidBody(mEntity.Registry.ToPointer(), mEntity.Packed);
+        (Layout*)Bridge.Api.GetRigidBody(mEntity.NativeRegistry, mEntity.Packed);
 
     private unsafe Layout* Resolve()
     {

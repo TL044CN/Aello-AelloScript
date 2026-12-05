@@ -15,7 +15,7 @@ public static unsafe class ComponentFieldAccess
         byte[] tagUtf8 = Encoding.UTF8.GetBytes(tag);
         fixed (byte* tagPtr = tagUtf8)
         {
-            return Bridge.Api.GetComponentByTag(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length) != null;
+            return Bridge.Api.GetComponentByTag(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length) != null;
         }
     }
 
@@ -29,7 +29,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.GetComponentFloatField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.GetComponentFloatField(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                    fieldPtr, fieldUtf8.Length, &value);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to read");
@@ -45,7 +45,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.SetComponentFloatField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.SetComponentFloatField(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                    fieldPtr, fieldUtf8.Length, value);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
@@ -61,7 +61,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.GetComponentStringField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.GetComponentStringField(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                      fieldPtr, fieldUtf8.Length, buffer, ceStringFieldCapacity);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to read");
@@ -79,7 +79,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* fieldPtr = fieldUtf8)
         fixed (byte* valuePtr = valueUtf8)
         {
-            ok = Bridge.Api.SetComponentStringField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.SetComponentStringField(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                      fieldPtr, fieldUtf8.Length, valuePtr, valueUtf8.Length);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
@@ -94,7 +94,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.GetComponentQuatField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.GetComponentQuatField(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                   fieldPtr, fieldUtf8.Length, &x, &y, &z, &w);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to read");
@@ -109,7 +109,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.SetComponentQuatField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.SetComponentQuatField(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                   fieldPtr, fieldUtf8.Length, value.X, value.Y, value.Z, value.W);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
@@ -124,7 +124,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.GetComponentVector3Field(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.GetComponentVector3Field(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                      fieldPtr, fieldUtf8.Length, &x, &y, &z);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to read");
@@ -139,7 +139,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.SetComponentVector3Field(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.SetComponentVector3Field(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                      fieldPtr, fieldUtf8.Length, value.X, value.Y, value.Z);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
@@ -154,7 +154,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.GetComponentBoolField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.GetComponentBoolField(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                   fieldPtr, fieldUtf8.Length, &value);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to read");
@@ -170,7 +170,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.SetComponentBoolField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.SetComponentBoolField(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                   fieldPtr, fieldUtf8.Length, value ? 1 : 0);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
@@ -185,7 +185,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.GetComponentIntField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.GetComponentIntField(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                  fieldPtr, fieldUtf8.Length, &value);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to read");
@@ -201,7 +201,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.SetComponentIntField(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.SetComponentIntField(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                  fieldPtr, fieldUtf8.Length, value);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
@@ -216,7 +216,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.GetComponentVector2Field(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.GetComponentVector2Field(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                      fieldPtr, fieldUtf8.Length, &x, &y);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to read");
@@ -231,7 +231,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.SetComponentVector2Field(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.SetComponentVector2Field(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                      fieldPtr, fieldUtf8.Length, value.X, value.Y);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");
@@ -246,7 +246,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.GetComponentVector4Field(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.GetComponentVector4Field(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                      fieldPtr, fieldUtf8.Length, &x, &y, &z, &w);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to read");
@@ -261,7 +261,7 @@ public static unsafe class ComponentFieldAccess
         fixed (byte* tagPtr = tagUtf8)
         fixed (byte* fieldPtr = fieldUtf8)
         {
-            ok = Bridge.Api.SetComponentVector4Field(entity.Registry.ToPointer(), entity.Packed, tagPtr, tagUtf8.Length,
+            ok = Bridge.Api.SetComponentVector4Field(entity.NativeRegistry, entity.Packed, tagPtr, tagUtf8.Length,
                                                      fieldPtr, fieldUtf8.Length, value.X, value.Y, value.Z, value.W);
         }
         if (ok == 0) throw new InvalidOperationException($"Entity has no {tag}.{field} to write");

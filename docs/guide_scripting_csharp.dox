@@ -67,8 +67,11 @@
  * Ref becomes invalid when its entity is destroyed or loses the component. An
  * access to an invalid `TransformRef` or `RigidBodyRef` throws
  * `InvalidOperationException`.
- * @warning Do not use a Ref or an `Entity` after its world unloads. Use them
- *          only on the thread that calls your script hooks.
+ * A Ref or an `Entity` also becomes invalid when its Registry is destroyed.
+ * @warning Access the world only on the thread that runs your script hooks. An
+ *          access from a different thread throws `InvalidOperationException`.
+ *          This includes the code after an `await` that resumes on a thread
+ *          pool thread.
  * @code{.cs}
  * protected override void OnUpdate(float deltaTime)
  * {

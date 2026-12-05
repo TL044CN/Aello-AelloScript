@@ -269,14 +269,15 @@ public static unsafe class Bridge
     }
 
     [UnmanagedCallersOnly]
-    public static nint CreateBehavior(byte* utf8Name, void* registry, ulong entity)
+    public static nint CreateBehavior(byte* utf8Name, ulong world, ulong entity)
     {
         try
         {
+            ScriptThread.Claim();
             string name = Marshal.PtrToStringUTF8((nint)utf8Name) ?? "";
             if (!Behaviors.TryGetValue(name, out Type? type)) return 0;
             var script = (Script)Activator.CreateInstance(type)!;
-            script.Entity = new Entity(entity, (nint)registry);
+            script.Entity = new Entity(entity, world);
             return GCHandle.ToIntPtr(GCHandle.Alloc(script));
         }
         catch (Exception e)
@@ -333,6 +334,7 @@ public static unsafe class Bridge
 
     private static Script? Resolve(nint handle)
     {
+        ScriptThread.Claim();
         if (handle == 0) return null;
         return GCHandle.FromIntPtr(handle).Target as Script;
     }

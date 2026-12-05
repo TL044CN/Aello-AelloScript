@@ -39,43 +39,43 @@ constexpr uint64_t packEntity(uint32_t index, uint32_t generation) {
 /// @ingroup cpp_api
 struct NativeApi {
     /// @brief The entity's Transform, or null
-    Aello::Transform* (*getTransform)(void* registry, uint64_t entity);
+    Aello::Transform* (*getTransform)(uint64_t world, uint64_t entity);
     /// @brief The entity's Aello::Physics::RigidBody, or null
-    void* (*getRigidBody)(void* registry, uint64_t entity);
-    /// @brief Whether `entity` is still alive in `registry`
+    void* (*getRigidBody)(uint64_t world, uint64_t entity);
+    /// @brief Whether `entity` is still alive in the Registry `world`
     /// @return A non-null (opaque, not dereferenceable) sentinel if the entity
     ///         is alive, null otherwise
-    void* (*getEntity)(void* registry, uint64_t entity);
+    void* (*getEntity)(uint64_t world, uint64_t entity);
     /// @brief The entity's currently-live managed Script instance's GCHandle
     /// @return The handle, or null if the entity has no ScriptComponent or its
     ///         behavior is not a managed one
-    void* (*getScriptHandle)(void* registry, uint64_t entity);
+    void* (*getScriptHandle)(uint64_t world, uint64_t entity);
     /// @brief Looks up an entity by its authored name
     /// @details The entity needs a NameComponent. Returns the first match if
     ///          more than one entity shares a name.
-    /// @param registry The registry to search
+    /// @param world The id of the Registry to search
     /// @param utf8Name The name to look for, UTF-8, not null terminated
     /// @param nameLength utf8Name's length in bytes
     /// @return The packed handle, or packEntity(Entity::ceInvalidIndex, 0) if
     ///         no entity currently has that name
-    uint64_t (*findEntityByName)(void* registry, const char* utf8Name, int nameLength);
+    uint64_t (*findEntityByName)(uint64_t world, const char* utf8Name, int nameLength);
     /// @brief Looks up an entity by its persistent id (Aello::Id, stable across
     ///        saves and reloads, always assigned)
-    /// @param registry The registry to search
+    /// @param world The id of the Registry to search
     /// @param id The persistent id to look for
     /// @return The packed handle, or packEntity(Entity::ceInvalidIndex, 0) if
     ///         no entity currently has that id
-    uint64_t (*findEntityById)(void* registry, uint64_t id);
+    uint64_t (*findEntityById)(uint64_t world, uint64_t id);
     /// @brief An entity's persistent id
-    /// @param registry The registry to search
+    /// @param world The id of the Registry to search
     /// @param entity The packed entity to look up
     /// @return The entity's Aello::Id, or 0 if it has none, such as an entity a
     ///         script created
-    uint64_t (*getEntityId)(void* registry, uint64_t entity);
+    uint64_t (*getEntityId)(uint64_t world, uint64_t entity);
     /// @brief Looks up every entity with a tag
     /// @details The entity needs a TagComponent whose space-separated tags
     ///          include `utf8Tag`.
-    /// @param registry The registry to search
+    /// @param world The id of the Registry to search
     /// @param utf8Tag The tag to look for, UTF-8, not null terminated
     /// @param tagLength utf8Tag's length in bytes
     /// @param outHandles Caller-owned buffer of packed handles, filled with
@@ -83,89 +83,89 @@ struct NativeApi {
     /// @param outCapacity outHandles' capacity, in handles
     /// @return The total number of matches. It can be more than outCapacity.
     ///         Only the first outCapacity are written.
-    int (*findEntitiesByTag)(void* registry, const char* utf8Tag, int tagLength, uint64_t* outHandles, int outCapacity);
+    int (*findEntitiesByTag)(uint64_t world, const char* utf8Tag, int tagLength, uint64_t* outHandles, int outCapacity);
     /// @brief A live pointer to a registered component, by its registry tag
     ///        name, such as "Transform" or "RigidBody"
     /// @details The pointer is valid only for the call that fetched it, the same
     ///          rule as getTransform() and getRigidBody().
-    /// @param registry The registry to search
+    /// @param world The id of the Registry to search
     /// @param entity The packed entity to look up
     /// @param utf8Tag The component's registry tag name, UTF-8, not null terminated
     /// @param tagLength utf8Tag's length in bytes
     /// @return The live component pointer, or null if the tag is unknown or
     ///         the entity doesn't have that component
-    void* (*getComponentByTag)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength);
+    void* (*getComponentByTag)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength);
     /// @brief Reads a reflected float field of any registered component, by
     ///        component tag and field name
     /// @return 1 and writes outValue if the entity has that component and it
     ///         has a float field of that name, 0 otherwise
-    int (*getComponentFloatField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*getComponentFloatField)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                   const char* utf8Field, int fieldLength, float* outValue);
     /// @return 1 if the entity has that component and it has a float field of
     ///         that name, 0 otherwise
-    int (*setComponentFloatField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*setComponentFloatField)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                   const char* utf8Field, int fieldLength, float value);
     /// @return 1 and fills outUtf8 (truncated, null terminated) if the entity
     ///         has that component and it has a string field of that name, 0 otherwise
-    int (*getComponentStringField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*getComponentStringField)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                    const char* utf8Field, int fieldLength, char* outUtf8, int outCapacity);
     /// @return 1 if the entity has that component and it has a string field of
     ///         that name, 0 otherwise
-    int (*setComponentStringField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*setComponentStringField)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                    const char* utf8Field, int fieldLength, const char* utf8Value, int valueLength);
     /// @brief Read a reflected glm::vec3-kind field of any registered
     ///        component, by component tag + field name (see
     ///        getComponentFloatField for the general idea)
     /// @return 1 and writes outX/outY/outZ if the entity has that component
     ///         and it has a Vec3 field of that name, 0 otherwise
-    int (*getComponentVector3Field)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*getComponentVector3Field)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                     const char* utf8Field, int fieldLength, float* outX, float* outY, float* outZ);
     /// @return 1 if the entity has that component and it has a Vec3 field of
     ///         that name, 0 otherwise
-    int (*setComponentVector3Field)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*setComponentVector3Field)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                     const char* utf8Field, int fieldLength, float x, float y, float z);
     /// @brief As getComponentVector3Field, for a glm::quat-kind field
     /// @return 1 and writes outX/outY/outZ/outW if the entity has that
     ///         component and it has a Quat field of that name, 0 otherwise
-    int (*getComponentQuatField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*getComponentQuatField)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                  const char* utf8Field, int fieldLength, float* outX, float* outY, float* outZ,
                                  float* outW);
     /// @return 1 if the entity has that component and it has a Quat field of
     ///         that name, 0 otherwise
-    int (*setComponentQuatField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*setComponentQuatField)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                  const char* utf8Field, int fieldLength, float x, float y, float z, float w);
     /// @brief Read a reflected bool-kind field of any registered component, by
     ///        component tag + field name (see getComponentFloatField)
     /// @return 1 and writes outValue (0 or 1) if found, 0 otherwise
-    int (*getComponentBoolField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*getComponentBoolField)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                  const char* utf8Field, int fieldLength, int* outValue);
     /// @return 1 if found, 0 otherwise
-    int (*setComponentBoolField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*setComponentBoolField)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                  const char* utf8Field, int fieldLength, int value);
     /// @brief Read a reflected int-kind field of any registered component, by
     ///        component tag + field name (see getComponentFloatField)
     /// @return 1 and writes outValue if found, 0 otherwise
-    int (*getComponentIntField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*getComponentIntField)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                 const char* utf8Field, int fieldLength, int* outValue);
     /// @return 1 if found, 0 otherwise
-    int (*setComponentIntField)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*setComponentIntField)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                 const char* utf8Field, int fieldLength, int value);
     /// @brief Read a reflected glm::vec2-kind field of any registered
     ///        component, by component tag + field name (see getComponentFloatField)
     /// @return 1 and writes outX/outY if found, 0 otherwise
-    int (*getComponentVector2Field)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*getComponentVector2Field)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                     const char* utf8Field, int fieldLength, float* outX, float* outY);
     /// @return 1 if found, 0 otherwise
-    int (*setComponentVector2Field)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*setComponentVector2Field)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                     const char* utf8Field, int fieldLength, float x, float y);
     /// @brief Read a reflected glm::vec4-kind field of any registered
     ///        component, by component tag + field name (see getComponentFloatField)
     /// @return 1 and writes outX/outY/outZ/outW if found, 0 otherwise
-    int (*getComponentVector4Field)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*getComponentVector4Field)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                     const char* utf8Field, int fieldLength, float* outX, float* outY, float* outZ,
                                     float* outW);
     /// @return 1 if found, 0 otherwise
-    int (*setComponentVector4Field)(void* registry, uint64_t entity, const char* utf8Tag, int tagLength,
+    int (*setComponentVector4Field)(uint64_t world, uint64_t entity, const char* utf8Tag, int tagLength,
                                     const char* utf8Field, int fieldLength, float x, float y, float z, float w);
     /// @brief 1 if held, 0 otherwise (int, not bool, for a stable managed ABI)
     int (*inputKeyHeld)(int key);
@@ -191,13 +191,13 @@ struct NativeApi {
     int (*audioSpectrum)(float* outBins, int numBins);
     /// @brief Queues `entity` for destruction after this frame's script and
     ///        physics work. The C# handle is invalid once the queue is drained.
-    void (*destroyEntity)(void* registry, uint64_t entity);
+    void (*destroyEntity)(uint64_t world, uint64_t entity);
     /// @brief Queues a retint of `entity`'s renderable (RSprite/RMesh) to the
     ///        linear RGB multiplier (x,y,z). Drained after the physics step.
-    void (*renderSetTint)(void* registry, uint64_t entity, float x, float y, float z);
+    void (*renderSetTint)(uint64_t world, uint64_t entity, float x, float y, float z);
     /// @brief Queues a switch of `entity`'s renderable to frame `index` of the
     ///        atlas Line its material binds to AlbedoMap. Drained after the step.
-    void (*renderSetMaterialFrame)(void* registry, uint64_t entity, int index);
+    void (*renderSetMaterialFrame)(uint64_t world, uint64_t entity, int index);
 };
 
 /// @brief The managed entry points, all [UnmanagedCallersOnly] on the C# side,
@@ -219,7 +219,7 @@ struct ManagedEntryPoints {
     ///         valid, 0 otherwise
     int (*behaviorNameAt)(int index, char* outUtf8, int outCapacity);
     /// @return an opaque managed handle, or null if the name is unknown
-    void* (*createBehavior)(const char* utf8Name, void* registry, uint64_t entity);
+    void* (*createBehavior)(const char* utf8Name, uint64_t world, uint64_t entity);
     void (*invokeCreate)(void* handle);
     void (*invokeUpdate)(void* handle, float deltaTime, float time);
     void (*invokeCollision)(void* handle, uint64_t other);

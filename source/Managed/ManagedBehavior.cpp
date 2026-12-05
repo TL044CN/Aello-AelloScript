@@ -91,7 +91,7 @@ void ManagedBehavior::release() {
 }
 
 void ManagedBehavior::onCreate(ScriptContext& context) {
-    mHandle = entryPoints().createBehavior(mManagedTypeName.c_str(), &context.registry(), pack(context.entity()));
+    mHandle = entryPoints().createBehavior(mManagedTypeName.c_str(), context.registry().id(), pack(context.entity()));
     if (not mHandle) return;
 
     context.registry().emplace<ManagedScriptHandleComponent>(context.entity(), mHandle);

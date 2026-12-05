@@ -10,16 +10,16 @@ public readonly unsafe struct Query
     /// <summary>The most entities a single <see cref="ByTag"/> call will return; extra matches are dropped.</summary>
     private const int ceMaxTagMatches = 256;
 
-    private readonly IntPtr mRegistry;
+    private readonly ulong mRegistry;
 
-    internal Query(IntPtr registry) => mRegistry = registry;
+    internal Query(ulong registry) => mRegistry = registry;
 
     /// <summary>Find an entity by its persistent ID.</summary>
     /// <param name="id">The ID to search for.</param>
     /// <returns>The matching entity, or null if not found.</returns>
     public Entity? ById(ulong id)
     {
-        ulong packed = Bridge.Api.FindEntityById(mRegistry.ToPointer(), id);
+        ulong packed = Bridge.Api.FindEntityById(ScriptThread.Verified(mRegistry), id);
         return packed == Aello.Entity.InvalidPacked ? null : new Entity(packed, mRegistry);
     }
 

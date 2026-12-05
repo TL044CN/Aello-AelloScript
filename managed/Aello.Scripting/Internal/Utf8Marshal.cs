@@ -14,21 +14,21 @@ internal static unsafe class Utf8Marshal
         }
     }
 
-    public static ulong FindEntityByName(IntPtr registry, string name)
+    public static ulong FindEntityByName(ulong registry, string name)
     {
         byte[] utf8 = Encoding.UTF8.GetBytes(name);
         fixed (byte* p = utf8)
         {
-            return Bridge.Api.FindEntityByName(registry.ToPointer(), p, utf8.Length);
+            return Bridge.Api.FindEntityByName(ScriptThread.Verified(registry), p, utf8.Length);
         }
     }
 
-    public static int FindEntitiesByTag(IntPtr registry, string tag, ulong* handles, int capacity)
+    public static int FindEntitiesByTag(ulong registry, string tag, ulong* handles, int capacity)
     {
         byte[] utf8 = Encoding.UTF8.GetBytes(tag);
         fixed (byte* p = utf8)
         {
-            return Bridge.Api.FindEntitiesByTag(registry.ToPointer(), p, utf8.Length, handles, capacity);
+            return Bridge.Api.FindEntitiesByTag(ScriptThread.Verified(registry), p, utf8.Length, handles, capacity);
         }
     }
 
