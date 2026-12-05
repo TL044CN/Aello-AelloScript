@@ -74,7 +74,7 @@ public unsafe struct NativeApi
     public delegate* unmanaged<float*, void> InputMousePosition;
     public delegate* unmanaged<int, byte*, int, void> Log;
 
-    /// <summary>Play a clip once through the engine's AudioSystem (UTF-8 clip id + length, then volume).</summary>
+    /// <summary>Play a clip once through the engine's Audio (UTF-8 clip id + length, then volume).</summary>
     public delegate* unmanaged<byte*, int, float, void> AudioPlayOneShot;
 
     /// <summary>Start looping a clip; returns a voice handle (0 on failure) for the Audio*Voice pointers.</summary>
